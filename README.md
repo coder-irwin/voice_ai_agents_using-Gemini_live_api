@@ -56,8 +56,34 @@ Here is how NovaVoice orchestrates real-time communication between your web brow
        ▼ (Intercepts function call JSON)                                ▼ (Emits toolCall event)
 🐍 Python API Server (api_server.py on Port 5000) ◄───────────────────────┘
        │
-       ▼ (Google API Call with token.json)
-📅 Google Calendar
+       ├──► 📅 Google Calendar (book/check via token.json)
+       └──► 💾 data/meeting_history.json (Smart Meeting Summaries)
+```
+
+---
+
+## 🗂️ Project Structure
+
+```
+voice_ai_agents_using-Gemini_live_api/
+├── index.html                   # Interactive UI + main application logic
+├── api_server.py                # Flask API bridge (calendar + meeting history)
+├── calendar_tool.py             # Google Calendar integration
+├── auth_server.py               # One-time OAuth token generator
+├── requirements.txt
+├── README.md
+│
+├── backend/
+│   ├── __init__.py
+│   └── meeting_history.py       # [NEW] Meeting storage & retrieval logic
+│
+├── data/
+│   └── meeting_history.json     # [AUTO-CREATED] Local meeting store
+│
+└── frontend/
+    ├── voicePreferences.js      # [NEW] Personality + speed state management
+    ├── meetingHistory.js        # [NEW] Meeting history query helpers
+    └── settings.js              # [NEW] Settings panel UI controller
 ```
 
 ---
@@ -180,5 +206,102 @@ To initiate the fully autonomous real-time voice experience, start both the secu
 1. Navigate to: **`http://localhost:8000`** in Google Chrome. *(Always access using `localhost` so the browser allows microphone media stream access over HTTP).*
 2. Paste your **Gemini API Key** into the prompt and click connect.
 3. Click the **🎙️** button and speak naturally:
-   > *"Hi Charon, check if my calendar is free tomorrow, and if I have time in the afternoon, please book a NovaVoice demo!"*
+   > *"Hi, check if my calendar is free tomorrow, and if I have time in the afternoon, please book a meeting with Rahul!"*
 4. View the scrolling console logs and interactive tool cards in real-time as Gemini checks slots, determines availability, and pushes the booking to your Google Calendar!
+
+---
+
+## ✨ New Features
+
+### 📋 Feature 1 — Smart Meeting Summaries
+
+After every successful calendar booking, NovaVoice automatically:
+
+1. **Speaks a structured confirmation** — the assistant narrates the meeting title, date, time, duration, and attendee name naturally via the existing TTS pipeline.
+2. **Shows a visual summary card** in the transcript panel with formatted meeting details.
+3. **Persists the meeting** to a local JSON store at `data/meeting_history.json`.
+
+**Voice Queries Supported:**
+
+| What you say | What NovaVoice does |
+|---|---|
+| *"What meetings do I have today?"* | Returns today's meetings |
+| *"What meetings do I have tomorrow?"* | Returns tomorrow's meetings |
+| *"What meetings do I have this week?"* | Returns the full week's schedule |
+| *"Tell me my schedule"* | Returns all upcoming meetings |
+
+**Example response:**
+> *"You have three meetings this week. Tomorrow: AI Internship at 10 AM. Wednesday: Team Sync at 2 PM. Friday: Project Review at 5 PM."*
+
+**Storage schema** (`data/meeting_history.json`):
+```json
+{
+  "id": "uuid4",
+  "title": "Project Discussion",
+  "date": "2026-07-18",
+  "start_time": "14:00",
+  "end_time": "14:30",
+  "duration": 30,
+  "attendees": ["Rahul"],
+  "location": "",
+  "description": "",
+  "created_at": "2026-07-17T16:30:00"
+}
+```
+
+**Backend modules:**
+- `backend/meeting_history.py` — `save_meeting()`, `get_meetings_today()`, `get_meetings_tomorrow()`, `get_meetings_this_week()`, `search_meetings()`
+- `api_server.py` — `POST /api/save_meeting`, `GET /api/get_meetings?range=today|tomorrow|week|all`
+
+---
+
+### 🎭 Feature 2 — Multiple Voice Personalities
+
+Choose how NovaVoice communicates with you. Access via the **⚙️ Settings** button (top-right corner).
+
+| Personality | Behavior |
+|---|---|
+| 😊 **Friendly** | Warm, conversational, encouraging |
+| 💼 **Professional** | Concise, formal, efficient *(default)* |
+| ⚡ **Energetic** | Enthusiastic, upbeat, motivating |
+| 🌿 **Calm** | Measured, soothing, reassuring |
+
+**How it works:**
+- The selected personality injects a behavior preamble into the Gemini system instruction at session start via `buildSystemPrompt()` in `frontend/voicePreferences.js`.
+- Selection is persisted in **browser `localStorage`** under the key `voicePersonality`.
+- Reloading the page restores the saved personality automatically.
+
+**To use:** Open Settings → Voice Personality → select an option → start a new session.
+
+---
+
+### 🎚️ Feature 3 — Voice Speed Control
+
+Adjust how fast the AI speaks. Access via the **⚙️ Settings** dropdown.
+
+| Speed | Multiplier |
+|---|---|
+| 0.75× | Slower, easier to follow |
+| 1× | Normal *(default)* |
+| 1.25× | Slightly faster |
+| 1.5× | Fast, for power users |
+
+**How it works:**
+- Uses the Web Audio API `AudioBufferSourceNode.playbackRate` property — applied to every audio chunk from Gemini.
+- Has zero effect on microphone streaming or input latency — only AI playback is affected.
+- Speed preference is persisted in **browser `localStorage`** under the key `voiceSpeed`.
+- Reloading the page restores the saved speed automatically.
+
+> [!NOTE]
+> The Web Audio API's `playbackRate` causes a slight pitch shift at extreme values (0.75× sounds slightly lower, 1.5× slightly higher). This is a browser-level limitation inherent to standard `AudioBufferSourceNode`.
+
+---
+
+## 🔧 Preference Storage Reference
+
+| Preference | `localStorage` Key | Values | Default |
+|---|---|---|---|
+| Voice Personality | `voicePersonality` | `friendly`, `professional`, `energetic`, `calm` | `professional` |
+| Voice Speed | `voiceSpeed` | `0.75`, `1`, `1.25`, `1.5` | `1` |
+
+Both preferences are read at page load and applied automatically. The personality takes effect on the next WebSocket session (after clicking **Connect**). Speed takes effect immediately for all new audio chunks.

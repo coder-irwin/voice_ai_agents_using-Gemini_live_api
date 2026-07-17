@@ -4,43 +4,204 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NovaVoice - AI Assistant</title>
+    <title>NovaVoice — AI Voice Assistant</title>
+    <meta name="description" content="NovaVoice: Ultra-low latency real-time voice assistant powered by Gemini Live API with Google Calendar integration, voice personalities, and smart meeting summaries.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
     <style>
+        /* ================================================================
+           DESIGN TOKENS
+        ================================================================ */
         :root {
-            --bg-color: #0f172a;
-            --surface: #1e293b;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent: #3b82f6;
-            --danger: #ef4444;
-            --success: #10b981;
+            --bg:           #080d1a;
+            --bg-2:         #0d1526;
+            --surface:      #111d30;
+            --surface-2:    #162035;
+            --surface-3:    #1c2942;
+            --border:       rgba(99, 135, 196, 0.15);
+            --border-hover: rgba(99, 135, 196, 0.35);
+
+            --accent:       #3b82f6;
+            --accent-soft:  rgba(59, 130, 246, 0.15);
+            --accent-glow:  rgba(59, 130, 246, 0.4);
+            --danger:       #ef4444;
+            --danger-glow:  rgba(239, 68, 68, 0.4);
+            --success:      #10b981;
+            --success-soft: rgba(16, 185, 129, 0.12);
+            --warning:      #f59e0b;
+
+            --text-main:    #e8f0fe;
+            --text-sub:     #8ba3c7;
+            --text-muted:   #4f6a8a;
+
+            --radius-sm:    8px;
+            --radius-md:    14px;
+            --radius-lg:    20px;
+            --radius-full:  999px;
+
+            --transition:   0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-lg:    0 20px 60px rgba(0,0,0,0.6);
+            --glass-blur:   blur(20px);
         }
 
+        /* ================================================================
+           RESET & BASE
+        ================================================================ */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
         body {
-            margin: 0;
-            padding: 0;
-            background-color: var(--bg-color);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
             color: var(--text-main);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 2rem 1rem;
+
+            /* Radial ambient light */
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -10%, rgba(59,130,246,0.12) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(16,185,129,0.06) 0%, transparent 60%);
+        }
+
+        /* ================================================================
+           SETUP MODAL
+        ================================================================ */
+        .setup-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 13, 26, 0.97);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            gap: 1.5rem;
+            backdrop-filter: var(--glass-blur);
+        }
+
+        .setup-modal.hidden { display: none; }
+
+        .setup-logo {
+            font-size: 3.5rem;
+            line-height: 1;
+            filter: drop-shadow(0 0 20px rgba(59,130,246,0.5));
+            animation: floatLogo 3s ease-in-out infinite;
+        }
+
+        @keyframes floatLogo {
+            0%, 100% { transform: translateY(0); }
+            50%       { transform: translateY(-8px); }
+        }
+
+        .setup-title {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #e8f0fe 0%, #60a5fa 60%, #34d399 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+
+        .setup-subtitle {
+            font-size: 0.95rem;
+            color: var(--text-sub);
+            text-align: center;
+            max-width: 360px;
+            line-height: 1.6;
+        }
+
+        .setup-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            width: min(380px, 90vw);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .api-input {
+            padding: 0.875rem 1rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            background: var(--bg-2);
+            color: var(--text-main);
+            font-size: 0.9rem;
+            font-family: inherit;
+            width: 100%;
+            transition: border-color var(--transition), box-shadow var(--transition);
+            outline: none;
+        }
+
+        .api-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .api-input::placeholder { color: var(--text-muted); }
+
+        .btn-start {
+            padding: 0.875rem;
+            border-radius: var(--radius-md);
+            background: var(--accent);
+            color: white;
+            border: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .btn-start:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 28px var(--accent-glow);
+        }
+
+        .btn-start:active { transform: translateY(0); }
+
+        /* ================================================================
+           TOP BAR
+        ================================================================ */
+        .top-bar {
+            position: fixed;
+            top: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 3rem);
+            max-width: 600px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 50;
         }
 
         .status-badge {
-            position: absolute;
-            top: 2rem;
             background: var(--surface);
+            backdrop-filter: var(--glass-blur);
             padding: 0.5rem 1rem;
-            border-radius: 999px;
-            font-size: 0.875rem;
+            border-radius: var(--radius-full);
+            font-size: 0.825rem;
             font-weight: 500;
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            border: 1px solid #334155;
+            border: 1px solid var(--border);
+            color: var(--text-sub);
+            white-space: nowrap;
         }
 
         .dot {
@@ -48,22 +209,45 @@
             height: 8px;
             border-radius: 50%;
             background: var(--text-muted);
+            flex-shrink: 0;
+            transition: background var(--transition), box-shadow var(--transition);
         }
 
-        .dot.live {
-            background: var(--success);
-            box-shadow: 0 0 10px var(--success);
+        .dot.live     { background: var(--success); box-shadow: 0 0 10px var(--success); }
+        .dot.speaking { background: var(--accent);  box-shadow: 0 0 10px var(--accent);  }
+        .dot.muted    { background: var(--text-muted); }
+
+        /* Gear button */
+        .gear-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            backdrop-filter: var(--glass-blur);
+            color: var(--text-sub);
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color var(--transition), color var(--transition), transform var(--transition);
+            flex-shrink: 0;
         }
 
-        .dot.speaking {
-            background: var(--accent);
-            box-shadow: 0 0 10px var(--accent);
+        .gear-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            transform: rotate(30deg);
         }
 
+        /* ================================================================
+           ORB + MIC BUTTON
+        ================================================================ */
         .orb-container {
             position: relative;
-            width: 150px;
-            height: 150px;
+            width: 160px;
+            height: 160px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -71,491 +255,950 @@
         }
 
         .call-button {
-            width: 100px;
-            height: 100px;
+            width: 110px;
+            height: 110px;
             border-radius: 50%;
             border: none;
-            background: var(--surface);
+            background: var(--surface-2);
             color: var(--text-main);
-            font-size: 2rem;
+            font-size: 2.2rem;
             cursor: pointer;
             z-index: 10;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-            transition: background 0.3s;
+            position: relative;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
+            transition: background var(--transition), transform 0.15s;
+            border: 1px solid var(--border);
         }
 
-        /* The visualizer will dynamically inject scale values here */
+        .call-button:hover { transform: scale(1.04); }
+
         .call-button.active {
             background: var(--danger);
-            color: white;
+            border-color: transparent;
+            box-shadow: 0 8px 32px var(--danger-glow), inset 0 1px 0 rgba(255,255,255,0.1);
             transform: scale(var(--mic-scale, 1));
         }
 
+        /* Animated rings */
         .ring {
             position: absolute;
             width: 100%;
             height: 100%;
             border-radius: 50%;
-            border: 2px solid var(--accent);
+            border: 1.5px solid var(--accent);
             opacity: 0;
             pointer-events: none;
             transform: scale(var(--ai-scale, 1));
             transition: transform 0.05s ease-out, opacity 0.1s;
         }
 
-        .speaking-mode .ring {
-            opacity: 0.8;
+        .ring-2 {
+            border-color: rgba(59,130,246,0.4);
+            animation: pulseRing 2s ease-out infinite;
+        }
+
+        @keyframes pulseRing {
+            0%   { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        .speaking-mode .ring   { opacity: 0.9; }
+        .speaking-mode .ring-2 { animation-play-state: running; }
+
+        /* ================================================================
+           TRANSCRIPT
+        ================================================================ */
+        .transcript-wrapper {
+            width: 100%;
+            max-width: 540px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .transcript-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            padding: 0 0.25rem;
         }
 
         .transcript-container {
-            width: 90%;
-            max-width: 500px;
-            height: 300px;
+            width: 100%;
+            height: 320px;
             background: var(--surface);
-            border-radius: 16px;
+            border-radius: var(--radius-lg);
             padding: 1rem;
             overflow-y: auto;
-            border: 1px solid #334155;
+            border: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             gap: 0.75rem;
+            scroll-behavior: smooth;
         }
 
+        .transcript-container::-webkit-scrollbar { width: 4px; }
+        .transcript-container::-webkit-scrollbar-track { background: transparent; }
+        .transcript-container::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 4px; }
+
         .message {
-            font-size: 0.95rem;
-            line-height: 1.5;
-            padding: 0.75rem 1rem;
-            border-radius: 12px;
-            max-width: 80%;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            padding: 0.7rem 1rem;
+            border-radius: var(--radius-md);
+            max-width: 82%;
             width: fit-content;
             word-wrap: break-word;
+            animation: msgIn 0.2s ease-out both;
+        }
+
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
         }
 
         .user-msg {
-            background: #334155;
+            background: var(--surface-3);
             align-self: flex-end;
-            color: white;
+            color: var(--text-main);
             border-bottom-right-radius: 4px;
+            border: 1px solid var(--border);
         }
 
         .ai-msg {
-            background: rgba(59, 130, 246, 0.1);
+            background: var(--accent-soft);
             border: 1px solid rgba(59, 130, 246, 0.2);
             align-self: flex-start;
-            color: #60a5fa;
+            color: #93c5fd;
             border-bottom-left-radius: 4px;
         }
 
         .system-msg {
             align-self: center;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             color: var(--text-muted);
             font-style: italic;
+            background: none;
+            border: none;
+            padding: 0.25rem;
+            max-width: 100%;
         }
 
         .tool-card {
-            align-self: center;
-            background: rgba(16, 185, 129, 0.1);
-            border: 1px dashed var(--success);
+            align-self: stretch;
+            background: var(--success-soft);
+            border: 1px dashed rgba(16, 185, 129, 0.4);
             color: #34d399;
-            font-family: monospace;
-            font-size: 0.85rem;
-            border-radius: 8px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.8rem;
+            border-radius: var(--radius-sm);
             padding: 0.75rem 1rem;
-            width: 90%;
-            box-sizing: border-box;
             white-space: pre-wrap;
+            animation: msgIn 0.2s ease-out both;
         }
 
-        .setup-modal {
+        .summary-card {
+            align-self: stretch;
+            background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(16,185,129,0.08));
+            border: 1px solid rgba(59,130,246,0.25);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            font-size: 0.85rem;
+            line-height: 1.7;
+            color: var(--text-sub);
+            animation: msgIn 0.25s ease-out both;
+        }
+
+        .summary-card strong { color: var(--text-main); font-weight: 600; }
+        .summary-card .summary-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 0.5rem; }
+
+        /* ================================================================
+           SETTINGS PANEL (injected by settings.js)
+        ================================================================ */
+        .settings-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.95);
+            background: rgba(8, 13, 26, 0.75);
+            backdrop-filter: blur(8px);
+            z-index: 150;
+            display: flex;
+            align-items: stretch;
+            justify-content: flex-end;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity var(--transition);
+        }
+
+        .settings-overlay.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .settings-drawer {
+            width: min(380px, 100vw);
+            background: var(--surface);
+            border-left: 1px solid var(--border);
             display: flex;
             flex-direction: column;
+            overflow-y: auto;
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .settings-overlay.open .settings-drawer {
+            transform: translateX(0);
+        }
+
+        .settings-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: var(--surface);
+            z-index: 1;
+        }
+
+        .settings-title {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .settings-title-icon { font-size: 1.2rem; }
+
+        .settings-close-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 100;
+            transition: background var(--transition), color var(--transition);
         }
 
-        .setup-modal.hidden {
-            display: none;
+        .settings-close-btn:hover { background: var(--surface-3); color: var(--text-main); }
+
+        .settings-body {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            flex: 1;
         }
 
-        .api-input {
-            padding: 1rem;
-            border-radius: 8px;
-            border: 1px solid #334155;
-            background: #0f172a;
-            color: white;
-            width: 300px;
+        .settings-section-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.4rem;
+        }
+
+        .settings-section-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
             margin-bottom: 1rem;
+            line-height: 1.5;
         }
 
-        .btn-start {
-            padding: 1rem 2rem;
-            border-radius: 8px;
-            background: var(--success);
-            color: white;
-            border: none;
-            font-weight: bold;
+        .settings-divider {
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* Personality grid */
+        .personality-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .personality-option {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
             cursor: pointer;
+            transition: background var(--transition), border-color var(--transition);
+            position: relative;
+        }
+
+        .personality-option input[type="radio"] { display: none; }
+
+        .personality-option:hover { background: var(--surface-2); border-color: var(--border-hover); }
+
+        .personality-option.selected {
+            background: var(--accent-soft);
+            border-color: rgba(59,130,246,0.4);
+        }
+
+        .personality-icon { font-size: 1.3rem; }
+
+        .personality-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-sub);
+            flex: 1;
+        }
+
+        .personality-option.selected .personality-label { color: var(--text-main); }
+
+        .personality-check {
+            font-size: 0.8rem;
+            color: var(--accent);
+            opacity: 0;
+            transition: opacity var(--transition);
+        }
+
+        .personality-option.selected .personality-check { opacity: 1; }
+
+        /* Speed control */
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .speed-label {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .speed-select {
+            flex: 1;
+            padding: 0.65rem 0.875rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg-2);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.875rem;
+            cursor: pointer;
+            outline: none;
+            transition: border-color var(--transition);
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238ba3c7' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            padding-right: 2.25rem;
+        }
+
+        .speed-select:focus { border-color: var(--accent); }
+        .speed-select option { background: var(--surface); }
+
+        .settings-note {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            background: var(--bg-2);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+        }
+
+        /* ================================================================
+           RESPONSIVE
+        ================================================================ */
+        @media (max-width: 480px) {
+            .orb-container { width: 130px; height: 130px; }
+            .call-button { width: 88px; height: 88px; font-size: 1.8rem; }
+            .transcript-container { height: 260px; }
+            .top-bar { top: 1rem; width: calc(100% - 2rem); }
         }
     </style>
 </head>
 
 <body>
 
+    <!-- ================================================================
+         SETUP MODAL
+    ================================================================ -->
     <div id="setupModal" class="setup-modal">
-        <h2>Welcome to NovaVoice</h2>
-        <input type="password" id="apiKey" class="api-input" placeholder="Enter Gemini API Key (AIza...)">
-        <button id="startSessionBtn" class="btn-start">Connect to Agent</button>
+        <div class="setup-logo">🎙️</div>
+        <div class="setup-title">NovaVoice AI</div>
+        <p class="setup-subtitle">Ultra-low latency voice assistant powered by Gemini Live API. Enter your API key to begin.</p>
+        <div class="setup-card">
+            <input type="password" id="apiKey" class="api-input" placeholder="Gemini API Key (AIza...)" autocomplete="off">
+            <button id="startSessionBtn" class="btn-start">Connect to Agent →</button>
+        </div>
     </div>
 
-    <div class="status-badge" id="statusBadge">
-        <div class="dot" id="statusDot"></div>
-        <span id="statusText">Disconnected</span>
+    <!-- ================================================================
+         TOP BAR: Status badge + Settings gear
+    ================================================================ -->
+    <div class="top-bar">
+        <div class="status-badge" id="statusBadge">
+            <div class="dot" id="statusDot"></div>
+            <span id="statusText">Disconnected</span>
+        </div>
+        <button class="gear-btn" id="settingsGearBtn" title="Settings" aria-label="Open settings">⚙️</button>
     </div>
 
+    <!-- ================================================================
+         MAIN UI
+    ================================================================ -->
     <div class="orb-container" id="orbContainer">
+        <div class="ring ring-2"></div>
         <div class="ring"></div>
-        <button class="call-button" id="callBtn">🎙️</button>
+        <button class="call-button" id="callBtn" aria-label="Toggle microphone">🎙️</button>
     </div>
 
-    <div class="transcript-container" id="transcript">
-        <div class="message system-msg">Waiting to connect...</div>
+    <div class="transcript-wrapper">
+        <div class="transcript-label">Live Conversation</div>
+        <div class="transcript-container" id="transcript" role="log" aria-live="polite">
+            <div class="message system-msg">Waiting to connect…</div>
+        </div>
     </div>
+
+    <!-- ================================================================
+         SCRIPTS — load order matters (preferences first)
+    ================================================================ -->
+    <script src="frontend/voicePreferences.js"></script>
+    <script src="frontend/meetingHistory.js"></script>
+    <script src="frontend/settings.js"></script>
 
     <script>
-        const UI = {
-            setupModal: document.getElementById('setupModal'),
-            startBtn: document.getElementById('startSessionBtn'),
-            apiKeyInput: document.getElementById('apiKey'),
-            callBtn: document.getElementById('callBtn'),
-            statusText: document.getElementById('statusText'),
-            statusDot: document.getElementById('statusDot'),
-            transcript: document.getElementById('transcript'),
-            orbContainer: document.getElementById('orbContainer')
+    // ======================================================================
+    //  NovaVoice AI — Main Application
+    // ======================================================================
+
+    const UI = {
+        setupModal:  document.getElementById('setupModal'),
+        startBtn:    document.getElementById('startSessionBtn'),
+        apiKeyInput: document.getElementById('apiKey'),
+        callBtn:     document.getElementById('callBtn'),
+        statusText:  document.getElementById('statusText'),
+        statusDot:   document.getElementById('statusDot'),
+        transcript:  document.getElementById('transcript'),
+        orbContainer:document.getElementById('orbContainer'),
+    };
+
+    // App state
+    let isCallActive   = false;
+    let ws             = null;
+    let audioContext   = null;
+    let mediaStream    = null;
+    let scriptProcessor= null;
+    let nextPlayTime   = 0;
+    let activeBubble   = null;
+    let activeRole     = null;
+    let activeSources  = [];
+
+    // Visualizer nodes
+    let micAnalyser  = null;
+    let aiAnalyser   = null;
+    let visualizerId = null;
+
+    // ──────────────────────────────────────────────────────────────────────
+    // Connect
+    // ──────────────────────────────────────────────────────────────────────
+
+    UI.startBtn.addEventListener('click', () => {
+        const key = UI.apiKeyInput.value.trim();
+        if (!key) { alert('API Key is required.'); return; }
+
+        UI.setupModal.classList.add('hidden');
+        updateStatus('Connecting…', 'speaking');
+        addMessage('Initializing connection to Gemini Live API…', 'system-msg');
+
+        const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${key}`;
+        ws = new WebSocket(wsUrl);
+
+        ws.onopen = () => {
+            updateStatus('Ready', 'muted');
+            addMessage('System ready. Tap the mic to begin.', 'system-msg');
+            sendSetupMessage();
         };
 
-        let isCallActive = false;
-        let ws = null;
-        let audioContext = null;
-        let mediaStream = null;
-        let scriptProcessor = null;
-        let nextPlayTime = 0;
+        ws.onmessage  = handleWsMessage;
+        ws.onerror    = () => { updateStatus('Connection error', 'muted'); addMessage('WebSocket error. Refresh and try again.', 'system-msg'); };
+        ws.onclose    = () => { if (isCallActive) stopCall(); updateStatus('Disconnected', 'muted'); };
+    });
 
-        let activeBubble = null;
-        let activeRole = null;
-        let activeSources = [];
+    // ──────────────────────────────────────────────────────────────────────
+    // Gemini session setup — injects personality system prompt
+    // ──────────────────────────────────────────────────────────────────────
 
-        // Visualizer Nodes
-        let micAnalyser = null;
-        let aiAnalyser = null;
-        let visualizerId = null;
+    function sendSetupMessage() {
+        const currentDate = new Date().toString();
+        const timeZone    = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-        UI.startBtn.addEventListener('click', () => {
-            const key = UI.apiKeyInput.value.trim();
-            if (!key) return alert("API Key is required.");
+        // Base context (hybrid general AI + scheduling capabilities)
+        const basePrompt =
+            `You are NovaVoice, an intelligent, helpful, and highly capable conversational AI assistant.\n\n` +
+            `CORE PHILOSOPHY & IDENTITY:\n` +
+            `- You are NOT just a scheduling tool. You are a general-purpose AI assistant like ChatGPT or Gemini.\n` +
+            `- Answer ANY normal conversational question, search query, programming, writing, math, or explanation request.\n` +
+            `- Always maintain a helpful, warm, and natural conversational flow.\n\n` +
+            `SCHEDULING CAPABILITIES:\n` +
+            `- You have access to Google Calendar tools for booking, checking availability, and viewing meeting history.\n` +
+            `- ONLY invoke scheduling tools when the user explicitly requests calendar tasks (e.g., booking, checking slots, or reading meetings).\n` +
+            `- For general chat or inquiries (like "What is React?" or "Tell me a joke"), respond directly without calling any calendar tools.\n` +
+            `- If asked about live info that you don't have access to (like real-time weather), explain clearly that you are not connected to a live API for that data, rather than claiming you are only a scheduling assistant.\n\n` +
+            `TIME & TIMEZONE CONTEXT:\n` +
+            `- Current Date and Time: ${currentDate}\n` +
+            `- User's Timezone: ${timeZone}\n` +
+            `Always check availability first before booking a meeting to prevent double-booking. ` +
+            `When booking or checking, format dates strictly to ISO 8601 offset to the user's timezone. ` +
+            `After successfully booking a meeting, always provide a spoken confirmation summary including: ` +
+            `the meeting title, date, time, duration, and attendee name. ` +
+            `If the user asks about their schedule, upcoming meetings, or what meetings they have today, tomorrow, or this week, ` +
+            `use the 'get_meeting_history' tool to query the list of meetings.`;
 
-            UI.setupModal.classList.add('hidden');
-            updateStatus('Connecting...', 'speaking');
-            addMessage('Initializing connection to Gemini...', 'system-msg');
+        // Inject personality preamble using VoicePreferences helper
+        const fullSystemPrompt = window.VoicePreferences
+            ? window.VoicePreferences.buildSystemPrompt(basePrompt)
+            : basePrompt;
 
-            const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${key}`;
-            ws = new WebSocket(wsUrl);
-
-            ws.onopen = () => {
-                updateStatus('Ready', 'muted');
-                addMessage('System ready. Tap the mic to call.', 'system-msg');
-
-                // 🧠 CONTEXT INJECTION: Give Gemini the exact date and timezone
-                const currentDate = new Date().toString();
-                const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-                const systemPrompt = `You are a professional, helpful booking assistant. 
-                CRITICAL CONTEXT: The current date and time is ${currentDate}. The user is in the ${timeZone} timezone. 
-                Always check availability first before booking a meeting to prevent double-booking. When booking or checking, format dates strictly to ISO 8601 offset to the user's timezone.`;
-
-                ws.send(JSON.stringify({
-                    setup: {
-                        model: "models/gemini-3.1-flash-live-preview",
-                        generationConfig: {
-                            responseModalities: ["AUDIO"],
-                            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } }
+        ws.send(JSON.stringify({
+            setup: {
+                model: 'models/gemini-3.1-flash-live-preview',
+                generationConfig: {
+                    responseModalities: ['AUDIO'],
+                    speechConfig: {
+                        voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } }
+                    },
+                },
+                systemInstruction: { parts: [{ text: fullSystemPrompt }] },
+                tools: [{
+                    functionDeclarations: [
+                        {
+                            name: 'check_availability',
+                            description: "Checks the user's Google Calendar for busy slots on a given day.",
+                            parameters: {
+                                type: 'OBJECT',
+                                properties: {
+                                    date: { type: 'STRING', description: 'ISO 8601 date to check (e.g., 2026-07-18T00:00:00+05:30)' }
+                                },
+                                required: ['date']
+                            }
                         },
-                        systemInstruction: { parts: [{ text: systemPrompt }] },
-                        tools: [{
-                            functionDeclarations: [
-                                {
-                                    name: "check_availability",
-                                    description: "Checks the user's calendar for busy slots on a given day.",
-                                    parameters: {
-                                        type: "OBJECT",
-                                        properties: {
-                                            date: { type: "STRING", description: "ISO 8601 date to check (e.g., 2026-05-26T00:00:00+05:30)" }
-                                        },
-                                        required: ["date"]
+                        {
+                            name: 'book_meeting',
+                            description: 'Schedules a 30-minute meeting on Google Calendar.',
+                            parameters: {
+                                type: 'OBJECT',
+                                properties: {
+                                    title:      { type: 'STRING', description: 'Meeting title' },
+                                    date_time:  { type: 'STRING', description: 'ISO 8601 date and time (e.g., 2026-07-18T14:00:00+05:30)' },
+                                    guest_email:{ type: 'STRING', description: 'Guest name or email' }
+                                },
+                                required: ['title', 'date_time', 'guest_email']
+                            }
+                        },
+                        {
+                            name: 'get_meeting_history',
+                            description: 'Retrieves the list of scheduled meetings / history for a given range (today, tomorrow, week, or all). Use this when the user asks about their schedule or what meetings they have.',
+                            parameters: {
+                                type: 'OBJECT',
+                                properties: {
+                                    range: {
+                                        type: 'STRING',
+                                        description: 'The time range to query. Must be one of: "today", "tomorrow", "week", "all".',
+                                        enum: ['today', 'tomorrow', 'week', 'all']
                                     }
                                 },
-                                {
-                                    name: "book_meeting",
-                                    description: "Schedules a meeting on the calendar.",
-                                    parameters: {
-                                        type: "OBJECT",
-                                        properties: {
-                                            title: { type: "STRING", description: "Meeting title" },
-                                            date_time: { type: "STRING", description: "ISO 8601 date and time (e.g., 2026-05-26T09:00:00+05:30)" },
-                                            guest_email: { type: "STRING", description: "Guest email address" }
-                                        },
-                                        required: ["title", "date_time", "guest_email"]
-                                    }
-                                }
-                            ]
-                        }]
-                    }
-                }));
-            };
-
-            ws.onmessage = async (event) => {
-                const msg = JSON.parse(await event.data.text ? await event.data.text() : event.data);
-
-                if (msg.toolCall) {
-                    const functionCalls = msg.toolCall.functionCalls;
-                    const responses = [];
-
-                    for (const call of functionCalls) {
-                        const args = call.args;
-                        console.log("🎯 Tool Triggered:", call.name, args);
-
-                        let endpoint = "";
-                        let visualOutput = "";
-
-                        // Handle logic for both tools dynamically
-                        if (call.name === "book_meeting") {
-                            endpoint = "http://127.0.0.1:5000/api/book_meeting";
-                            visualOutput = `⚙️ Action: book_meeting()\n↳ Title: ${args.title}\n↳ Time: ${args.date_time}`;
-                        } else if (call.name === "check_availability") {
-                            endpoint = "http://127.0.0.1:5000/api/check_availability";
-                            visualOutput = `🔍 Action: check_availability()\n↳ Date: ${args.date}`;
-                        }
-
-                        addToolCard(visualOutput);
-
-                        try {
-                            const res = await fetch(endpoint, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(args)
-                            });
-                            const data = await res.json();
-                            responses.push({ id: call.id, name: call.name, response: { output: data.result } });
-                        } catch (error) {
-                            console.error("Backend Error:", error);
-                            responses.push({ id: call.id, name: call.name, response: { output: "Error connected to local Python API." } });
-                        }
-                    }
-
-                    ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
-                }
-
-                if (msg.serverContent) {
-                    const content = msg.serverContent;
-
-                    if (content.interrupted) {
-                        setSpeakingState(false);
-                        nextPlayTime = audioContext ? audioContext.currentTime : 0;
-                        activeBubble = null;
-                        activeSources.forEach(source => { try { source.stop(); } catch (e) { } });
-                        activeSources = [];
-                    }
-
-                    if (content.inputTranscription && content.inputTranscription.text) {
-                        addMessage(content.inputTranscription.text + " ", 'user-msg', true);
-                    }
-
-                    if (content.outputTranscription && content.outputTranscription.text) {
-                        setSpeakingState(true);
-                        addMessage(content.outputTranscription.text, 'ai-msg', true);
-                    }
-
-                    if (content.modelTurn) {
-                        for (const part of content.modelTurn.parts) {
-                            if (part.inlineData) {
-                                playAudioBase64(part.inlineData.data);
+                                required: ['range']
                             }
                         }
-                    }
+                    ]
+                }]
+            }
+        }));
+    }
 
-                    if (content.turnComplete) {
-                        setSpeakingState(false);
-                        activeBubble = null;
+    // ──────────────────────────────────────────────────────────────────────
+    // WebSocket message handler
+    // ──────────────────────────────────────────────────────────────────────
+
+    async function handleWsMessage(event) {
+        let msg;
+        try {
+            const raw = event.data && event.data.text ? await event.data.text() : event.data;
+            msg = JSON.parse(raw);
+        } catch { return; }
+
+        // ── Tool calls (book_meeting / check_availability / get_meeting_history) ──
+        if (msg.toolCall) {
+            await handleToolCalls(msg.toolCall.functionCalls);
+        }
+
+        // ── Server content (audio, transcription, turn state) ──
+        if (msg.serverContent) {
+            const content = msg.serverContent;
+
+            if (content.interrupted) {
+                setSpeakingState(false);
+                nextPlayTime = audioContext ? audioContext.currentTime : 0;
+                activeBubble = null;
+                activeSources.forEach(s => { try { s.stop(); } catch (_) {} });
+                activeSources = [];
+            }
+
+            if (content.inputTranscription?.text) {
+                const userText = content.inputTranscription.text.trim();
+                addMessage(userText, 'user-msg', true);
+            }
+
+            if (content.outputTranscription?.text) {
+                setSpeakingState(true);
+                addMessage(content.outputTranscription.text, 'ai-msg', true);
+            }
+
+            if (content.modelTurn) {
+                for (const part of content.modelTurn.parts) {
+                    if (part.inlineData) playAudioBase64(part.inlineData.data);
+                }
+            }
+
+            if (content.turnComplete) {
+                setSpeakingState(false);
+                activeBubble = null;
+            }
+        }
+    }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // Tool call execution
+    // ──────────────────────────────────────────────────────────────────────
+
+    async function handleToolCalls(functionCalls) {
+        const responses = [];
+
+        for (const call of functionCalls) {
+            const args = call.args;
+            console.log('🎯 Tool triggered:', call.name, args);
+
+            let endpoint    = '';
+            let visualOutput= '';
+
+            if (call.name === 'book_meeting') {
+                endpoint     = 'http://127.0.0.1:5000/api/book_meeting';
+                visualOutput = `⚙️ Action: book_meeting()\n↳ Title: ${args.title}\n↳ Time:  ${args.date_time}\n↳ Guest: ${args.guest_email}`;
+            } else if (call.name === 'check_availability') {
+                endpoint     = 'http://127.0.0.1:5000/api/check_availability';
+                visualOutput = `🔍 Action: check_availability()\n↳ Date: ${args.date}`;
+            } else if (call.name === 'get_meeting_history') {
+                endpoint     = 'http://127.0.0.1:5000/api/get_meetings';
+                visualOutput = `📅 Action: get_meeting_history()\n↳ Range: ${args.range || 'all'}`;
+            }
+
+            addToolCard(visualOutput);
+
+            try {
+                const res  = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(args),
+                });
+                const data = await res.json();
+
+                // ── Feature 1: After successful booking, save + show summary ──
+                if (call.name === 'book_meeting' && data.meta && data.meta.title && window.MeetingHistory) {
+                    await handleSuccessfulBooking(data.meta);
+                }
+
+                let toolOutput = "";
+                if (call.name === 'get_meeting_history') {
+                    if (window.MeetingHistory && data.meetings) {
+                        toolOutput = window.MeetingHistory.formatMeetingsForSpeech(data.meetings, args.range || 'all');
+                    } else {
+                        toolOutput = JSON.stringify(data.meetings || []);
                     }
+                } else {
+                    toolOutput = data.result;
+                }
+
+                responses.push({
+                    id: call.id,
+                    name: call.name,
+                    response: { output: toolOutput }
+                });
+            } catch (err) {
+                console.error('[API] Error calling backend:', err);
+                responses.push({
+                    id: call.id,
+                    name: call.name,
+                    response: { output: 'Error connecting to local Python API.' }
+                });
+            }
+        }
+
+        ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+    }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // Feature 1: Meeting summary after booking
+    // ──────────────────────────────────────────────────────────────────────
+
+    async function handleSuccessfulBooking(meta) {
+        // Persist meeting to local history
+        const saved = await window.MeetingHistory.saveMeeting(meta);
+        if (saved) {
+            console.log('💾 Meeting saved to history:', saved.id);
+        }
+
+        // Render a visual summary card in the transcript
+        addMeetingSummaryCard(meta);
+    }
+
+    function addMeetingSummaryCard(meta) {
+        const { title, date, start_time, end_time, duration, attendees } = meta;
+        const formattedDate = new Date(date + 'T00:00:00').toLocaleDateString(undefined, {
+            weekday: 'long', month: 'long', day: 'numeric'
+        });
+        const attendeeStr = attendees && attendees.length ? attendees.join(', ') : '—';
+
+        const card = document.createElement('div');
+        card.className = 'message summary-card';
+        card.innerHTML = `
+            <div class="summary-title">📋 Meeting Scheduled</div>
+            <strong>${title}</strong><br>
+            📅 ${formattedDate}<br>
+            🕒 ${start_time || '—'} – ${end_time || '—'} (${duration} min)<br>
+            👤 ${attendeeStr}
+        `;
+        UI.transcript.appendChild(card);
+        UI.transcript.scrollTop = UI.transcript.scrollHeight;
+        activeBubble = null;
+        activeRole   = null;
+    }
+
+
+
+    // ──────────────────────────────────────────────────────────────────────
+    // Mic button — start / stop call
+    // ──────────────────────────────────────────────────────────────────────
+
+    UI.callBtn.addEventListener('click', async () => {
+        isCallActive ? stopCall() : await startCall();
+    });
+
+    async function startCall() {
+        isCallActive = true;
+        UI.callBtn.classList.add('active');
+        UI.callBtn.innerHTML = '⏹️';
+        updateStatus('Listening…', 'live');
+        addMessage('Microphone active — say hello!', 'system-msg');
+
+        try {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            nextPlayTime = audioContext.currentTime;
+
+            micAnalyser = audioContext.createAnalyser();
+            aiAnalyser  = audioContext.createAnalyser();
+            micAnalyser.fftSize = 256;
+            aiAnalyser.fftSize  = 256;
+            startVisualizer();
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error("secure-context-error");
+            }
+
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true }
+            });
+
+            const source = audioContext.createMediaStreamSource(mediaStream);
+            source.connect(micAnalyser);
+
+            scriptProcessor = audioContext.createScriptProcessor(1024, 1, 1);
+            scriptProcessor.onaudioprocess = (e) => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({
+                        realtimeInput: {
+                            audio: {
+                                mimeType: 'audio/pcm;rate=16000',
+                                data: float32ToBase64(e.inputBuffer.getChannelData(0))
+                            }
+                        }
+                    }));
                 }
             };
-        });
 
-        UI.callBtn.addEventListener('click', async () => {
-            isCallActive = !isCallActive;
+            source.connect(scriptProcessor);
+            scriptProcessor.connect(audioContext.destination);
 
-            if (isCallActive) {
-                UI.callBtn.classList.add('active');
-                UI.callBtn.innerHTML = '⏹️';
-                updateStatus('Listening...', 'live');
-                addMessage('Microphone active. Say hello!', 'system-msg');
-
-                try {
-                    audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
-                    nextPlayTime = audioContext.currentTime;
-
-                    // Setup Visualizers
-                    micAnalyser = audioContext.createAnalyser();
-                    aiAnalyser = audioContext.createAnalyser();
-                    micAnalyser.fftSize = 256;
-                    aiAnalyser.fftSize = 256;
-                    startVisualizer();
-
-                    mediaStream = await navigator.mediaDevices.getUserMedia({
-                        audio: { echoCancellation: true, noiseSuppression: true }
-                    });
-
-                    const source = audioContext.createMediaStreamSource(mediaStream);
-                    source.connect(micAnalyser); // Connect Mic to Analyser
-
-                    scriptProcessor = audioContext.createScriptProcessor(1024, 1, 1);
-                    scriptProcessor.onaudioprocess = (e) => {
-                        if (ws && ws.readyState === WebSocket.OPEN) {
-                            const float32Data = e.inputBuffer.getChannelData(0);
-                            ws.send(JSON.stringify({
-                                realtimeInput: {
-                                    audio: { mimeType: "audio/pcm;rate=16000", data: float32ToBase64(float32Data) }
-                                }
-                            }));
-                        }
-                    };
-
-                    source.connect(scriptProcessor);
-                    scriptProcessor.connect(audioContext.destination);
-
-                } catch (err) {
-                    isCallActive = false;
-                    UI.callBtn.classList.remove('active');
-                    UI.callBtn.innerHTML = '🎙️';
-                    updateStatus('Ready', 'muted');
-                }
+        } catch (err) {
+            console.error('Microphone error:', err);
+            isCallActive = false;
+            UI.callBtn.classList.remove('active');
+            UI.callBtn.innerHTML = '🎙️';
+            updateStatus('Mic error', 'muted');
+            
+            if (err.message === "secure-context-error" || !navigator.mediaDevices) {
+                addMessage('Microphone access blocked. Please access this page using http://localhost:8000/ instead of 127.0.0.1 or an IP address (or use HTTPS).', 'system-msg');
+            } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                addMessage('Microphone permission denied. Click the camera/microphone icon in the browser address bar and choose "Allow".', 'system-msg');
             } else {
-                UI.callBtn.classList.remove('active');
-                UI.callBtn.innerHTML = '🎙️';
-                UI.orbContainer.classList.remove('speaking-mode');
-                updateStatus('Call Ended', 'muted');
-
-                if (visualizerId) cancelAnimationFrame(visualizerId);
-                UI.callBtn.style.setProperty('--mic-scale', '1');
-                UI.orbContainer.style.setProperty('--ai-scale', '1');
-
-                if (scriptProcessor) scriptProcessor.disconnect();
-                if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
-                if (audioContext) audioContext.close();
-            }
-        });
-
-        // 🎵 VISUALIZER ENGINE
-        function startVisualizer() {
-            const micData = new Uint8Array(micAnalyser.frequencyBinCount);
-            const aiData = new Uint8Array(aiAnalyser.frequencyBinCount);
-
-            function render() {
-                if (!isCallActive) return;
-
-                micAnalyser.getByteFrequencyData(micData);
-                aiAnalyser.getByteFrequencyData(aiData);
-
-                // Calculate average volume
-                const micVol = micData.reduce((a, b) => a + b, 0) / micData.length;
-                const aiVol = aiData.reduce((a, b) => a + b, 0) / aiData.length;
-
-                // Map volume (0-255) to scale factor (1.0 to 1.3)
-                const micScale = 1 + (micVol / 255) * 0.15;
-                const aiScale = 1 + (aiVol / 255) * 0.8;
-
-                UI.callBtn.style.setProperty('--mic-scale', micScale);
-                UI.orbContainer.style.setProperty('--ai-scale', aiScale);
-
-                visualizerId = requestAnimationFrame(render);
-            }
-            render();
-        }
-
-        function float32ToBase64(float32Array) {
-            let buffer = new ArrayBuffer(float32Array.length * 2);
-            let view = new DataView(buffer);
-            for (let i = 0; i < float32Array.length; i++) {
-                let s = Math.max(-1, Math.min(1, float32Array[i]));
-                view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-            }
-            let binary = '';
-            let bytes = new Uint8Array(buffer);
-            for (let i = 0; i < bytes.byteLength; i++) { binary += String.fromCharCode(bytes[i]); }
-            return btoa(binary);
-        }
-
-        function playAudioBase64(base64) {
-            if (!audioContext) return;
-
-            let binary = atob(base64);
-            let buffer = new ArrayBuffer(binary.length);
-            let view = new DataView(buffer);
-            for (let i = 0; i < binary.length; i++) { view.setUint8(i, binary.charCodeAt(i)); }
-
-            const int16Array = new Int16Array(buffer);
-            const audioBuffer = audioContext.createBuffer(1, int16Array.length, 24000);
-            const channelData = audioBuffer.getChannelData(0);
-
-            for (let i = 0; i < int16Array.length; i++) { channelData[i] = int16Array[i] / 32768.0; }
-
-            const source = audioContext.createBufferSource();
-            source.buffer = audioBuffer;
-
-            // Connect AI audio to our Visualizer Analyser Node
-            source.connect(aiAnalyser);
-            aiAnalyser.connect(audioContext.destination);
-
-            const startTime = Math.max(audioContext.currentTime, nextPlayTime);
-            source.start(startTime);
-            nextPlayTime = startTime + audioBuffer.duration;
-
-            activeSources.push(source);
-            source.onended = () => { activeSources = activeSources.filter(s => s !== source); };
-        }
-
-        function updateStatus(text, dotClass) {
-            UI.statusText.innerText = text; UI.statusDot.className = `dot ${dotClass}`;
-        }
-        function addToolCard(text) {
-            const card = document.createElement('pre'); card.className = 'tool-card'; card.innerText = text;
-            UI.transcript.appendChild(card); UI.transcript.scrollTop = UI.transcript.scrollHeight;
-            activeBubble = null; activeRole = null;
-        }
-        function setSpeakingState(isSpeaking) {
-            if (isSpeaking) {
-                UI.orbContainer.classList.add('speaking-mode'); updateStatus('Agent Speaking...', 'speaking');
-            } else {
-                UI.orbContainer.classList.remove('speaking-mode'); if (isCallActive) updateStatus('Listening...', 'live');
+                addMessage(`Could not access microphone: ${err.message || 'Please check connection.'}`, 'system-msg');
             }
         }
-        function addMessage(text, typeClass, isChunk = false) {
-            if (isChunk) {
-                if (activeBubble && activeRole === typeClass) {
-                    activeBubble.innerText += text; UI.transcript.scrollTop = UI.transcript.scrollHeight; return;
-                }
-                activeBubble = document.createElement('div'); activeBubble.className = `message ${typeClass}`; activeBubble.innerText = text;
-                UI.transcript.appendChild(activeBubble); activeRole = typeClass;
-            } else {
-                const msg = document.createElement('div'); msg.className = `message ${typeClass}`; msg.innerText = text;
-                UI.transcript.appendChild(msg); activeBubble = null; activeRole = null;
-            }
-            UI.transcript.scrollTop = UI.transcript.scrollHeight;
+    }
+
+    function stopCall() {
+        isCallActive = false;
+        UI.callBtn.classList.remove('active');
+        UI.callBtn.innerHTML = '🎙️';
+        UI.orbContainer.classList.remove('speaking-mode');
+        updateStatus('Call ended', 'muted');
+
+        if (visualizerId) cancelAnimationFrame(visualizerId);
+        UI.callBtn.style.setProperty('--mic-scale', '1');
+        UI.orbContainer.style.setProperty('--ai-scale', '1');
+
+        if (scriptProcessor) scriptProcessor.disconnect();
+        if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+        if (audioContext) audioContext.close();
+    }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // Audio: decode + play PCM with Feature 3 speed control
+    // ──────────────────────────────────────────────────────────────────────
+
+    function playAudioBase64(base64) {
+        if (!audioContext) return;
+
+        // Decode raw PCM Int16 → Float32
+        const binary  = atob(base64);
+        const buffer  = new ArrayBuffer(binary.length);
+        const view    = new DataView(buffer);
+        for (let i = 0; i < binary.length; i++) view.setUint8(i, binary.charCodeAt(i));
+
+        const int16     = new Int16Array(buffer);
+        const audioBuf  = audioContext.createBuffer(1, int16.length, 24000);
+        const channel   = audioBuf.getChannelData(0);
+        for (let i = 0; i < int16.length; i++) channel[i] = int16[i] / 32768.0;
+
+        const source = audioContext.createBufferSource();
+        source.buffer = audioBuf;
+
+        // ── Feature 3: Apply voice speed ──
+        if (window.VoicePreferences) {
+            window.VoicePreferences.applyPlaybackRate(source);
         }
+
+        source.connect(aiAnalyser);
+        aiAnalyser.connect(audioContext.destination);
+
+        const startTime = Math.max(audioContext.currentTime, nextPlayTime);
+        source.start(startTime);
+        nextPlayTime = startTime + audioBuf.duration / source.playbackRate.value;
+
+        activeSources.push(source);
+        source.onended = () => { activeSources = activeSources.filter(s => s !== source); };
+    }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // Visualizer
+    // ──────────────────────────────────────────────────────────────────────
+
+    function startVisualizer() {
+        const micData = new Uint8Array(micAnalyser.frequencyBinCount);
+        const aiData  = new Uint8Array(aiAnalyser.frequencyBinCount);
+
+        function render() {
+            if (!isCallActive) return;
+            micAnalyser.getByteFrequencyData(micData);
+            aiAnalyser.getByteFrequencyData(aiData);
+
+            const micVol  = micData.reduce((a, b) => a + b, 0) / micData.length;
+            const aiVol   = aiData.reduce((a, b) => a + b, 0) / aiData.length;
+            const micScale= 1 + (micVol / 255) * 0.15;
+            const aiScale = 1 + (aiVol  / 255) * 0.8;
+
+            UI.callBtn.style.setProperty('--mic-scale', micScale);
+            UI.orbContainer.style.setProperty('--ai-scale', aiScale);
+
+            visualizerId = requestAnimationFrame(render);
+        }
+        render();
+    }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // UI helpers
+    // ──────────────────────────────────────────────────────────────────────
+
+    function float32ToBase64(float32Array) {
+        const buffer = new ArrayBuffer(float32Array.length * 2);
+        const view   = new DataView(buffer);
+        for (let i = 0; i < float32Array.length; i++) {
+            const s = Math.max(-1, Math.min(1, float32Array[i]));
+            view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        }
+        let binary = '';
+        new Uint8Array(buffer).forEach(b => binary += String.fromCharCode(b));
+        return btoa(binary);
+    }
+
+    function updateStatus(text, dotClass) {
+        UI.statusText.innerText = text;
+        UI.statusDot.className  = `dot ${dotClass}`;
+    }
+
+    function addToolCard(text) {
+        const card = document.createElement('pre');
+        card.className = 'tool-card';
+        card.innerText = text;
+        UI.transcript.appendChild(card);
+        UI.transcript.scrollTop = UI.transcript.scrollHeight;
+        activeBubble = null;
+        activeRole   = null;
+    }
+
+    function setSpeakingState(isSpeaking) {
+        if (isSpeaking) {
+            UI.orbContainer.classList.add('speaking-mode');
+            updateStatus('Agent speaking…', 'speaking');
+        } else {
+            UI.orbContainer.classList.remove('speaking-mode');
+            if (isCallActive) updateStatus('Listening…', 'live');
+        }
+    }
+
+    function addMessage(text, typeClass, isChunk = false) {
+        if (isChunk) {
+            if (activeBubble && activeRole === typeClass) {
+                activeBubble.innerText += text;
+                UI.transcript.scrollTop = UI.transcript.scrollHeight;
+                return;
+            }
+            activeBubble = document.createElement('div');
+            activeBubble.className = `message ${typeClass}`;
+            activeBubble.innerText = text;
+            UI.transcript.appendChild(activeBubble);
+            activeRole = typeClass;
+        } else {
+            const msg = document.createElement('div');
+            msg.className = `message ${typeClass}`;
+            msg.innerText = text;
+            UI.transcript.appendChild(msg);
+            activeBubble = null;
+            activeRole   = null;
+        }
+        UI.transcript.scrollTop = UI.transcript.scrollHeight;
+    }
+
     </script>
-</body>
 
+</body>
 </html>
