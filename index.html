@@ -274,7 +274,7 @@
                 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
                 const systemPrompt = `You are a professional, helpful booking assistant. 
                 CRITICAL CONTEXT: The current date and time is ${currentDate}. The user is in the ${timeZone} timezone. 
-                Always check availability first before booking a meeting to prevent double-booking. When booking or checking, format dates strictly to ISO 8601 offset to the user's timezone.`;
+                Always check availability first before booking a meeting to prevent double-booking. When booking, checking, or cancelling, format dates strictly to ISO 8601 offset to the user's timezone.`;
 
                 ws.send(JSON.stringify({
                     setup: {
@@ -309,6 +309,18 @@
                                         },
                                         required: ["title", "date_time", "guest_email"]
                                     }
+                                },
+                                {
+                                    name: "cancel_meeting",
+                                    description: "Cancels or deletes a scheduled meeting on the calendar.",
+                                    parameters: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            date_time: { type: "STRING", description: "ISO 8601 date and time of the meeting to cancel (e.g., 2026-05-26T09:00:00+05:30)" },
+                                            guest_email: { type: "STRING", description: "Optional guest email or name associated with the meeting" }
+                                        },
+                                        required: ["date_time"]
+                                    }
                                 }
                             ]
                         }]
@@ -330,13 +342,16 @@
                         let endpoint = "";
                         let visualOutput = "";
 
-                        // Handle logic for both tools dynamically
+                        // Handle logic for tools dynamically
                         if (call.name === "book_meeting") {
                             endpoint = "http://127.0.0.1:5000/api/book_meeting";
                             visualOutput = `⚙️ Action: book_meeting()\n↳ Title: ${args.title}\n↳ Time: ${args.date_time}`;
                         } else if (call.name === "check_availability") {
                             endpoint = "http://127.0.0.1:5000/api/check_availability";
                             visualOutput = `🔍 Action: check_availability()\n↳ Date: ${args.date}`;
+                        } else if (call.name === "cancel_meeting") {
+                            endpoint = "http://127.0.0.1:5000/api/cancel_meeting";
+                            visualOutput = `❌ Action: cancel_meeting()\n↳ Time: ${args.date_time}${args.guest_email ? `\n↳ Guest: ${args.guest_email}` : ''}`;
                         }
 
                         addToolCard(visualOutput);
