@@ -181,4 +181,7 @@ To initiate the fully autonomous real-time voice experience, start both the secu
 2. Paste your **Gemini API Key** into the prompt and click connect.
 3. Click the **🎙️** button and speak naturally:
    > *"Hi Charon, check if my calendar is free tomorrow, and if I have time in the afternoon, please book a NovaVoice demo!"*
-4. View the scrolling console logs and interactive tool cards in real-time as Gemini checks slots, determines availability, and pushes the booking to your Google Calendar!
+   >
+   > *Or to cancel:*
+   > *"Actually, I won't make it to my meeting tomorrow afternoon. Can you cancel the NovaVoice demo for tomorrow at 3 PM?"*
+4. View the scrolling console logs and interactive tool cards in real-time as Gemini checks slots, determines availability, schedules appointments, or cancels existing meetings directly on your Google Calendar!

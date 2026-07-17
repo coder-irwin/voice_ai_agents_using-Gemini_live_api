@@ -22,7 +22,7 @@ proto-plus==1.28.0
 protobuf==7.35.0
 pyasn1==0.6.3
 pyasn1_modules==0.4.2
-PyAudio==0.2.14
+# PyAudio==0.2.14
 pycparser==3.0
 pyparsing==3.3.2
 python-dotenv==1.2.2
