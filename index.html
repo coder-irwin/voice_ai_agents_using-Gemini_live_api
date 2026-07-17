@@ -201,7 +201,34 @@
             font-weight: bold;
             cursor: pointer;
         }
+
+        .dashboard {
+            position: absolute;
+            right: -400px;
+            top: 2rem;
+            width: 350px;
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
+            z-index: 50;
+        }
+
+        .dashboard.open {
+            right: 2rem;
+        }
+        
+        .dashboard h3 {
+            margin-top: 0;
+            color: #60a5fa;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 0.5rem;
+        }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
@@ -210,6 +237,11 @@
         <h2>Welcome to NovaVoice</h2>
         <input type="password" id="apiKey" class="api-input" placeholder="Enter Gemini API Key (AIza...)">
         <button id="startSessionBtn" class="btn-start">Connect to Agent</button>
+    </div>
+
+    <div class="dashboard" id="dashboard">
+        <h3>📊 Live Analytics</h3>
+        <canvas id="dataChart"></canvas>
     </div>
 
     <div class="status-badge" id="statusBadge">
@@ -309,6 +341,37 @@
                                         },
                                         required: ["title", "date_time", "guest_email"]
                                     }
+                                },
+                                {
+                                    name: "add_task",
+                                    description: "Adds a new task to the user's to-do list.",
+                                    parameters: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            title: { type: "STRING", description: "Task title" },
+                                            notes: { type: "STRING", description: "Optional notes for the task" }
+                                        },
+                                        required: ["title"]
+                                    }
+                                },
+                                {
+                                    name: "list_tasks",
+                                    description: "Lists the pending tasks from the user's to-do list."
+                                },
+                                {
+                                    name: "get_database_schema",
+                                    description: "Returns the schema of the local e-commerce database (Sales, Products, Customers) so you know which tables and columns to query."
+                                },
+                                {
+                                    name: "execute_sql_query",
+                                    description: "Executes a read-only SELECT SQL query against the e-commerce database and returns the data.",
+                                    parameters: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            query: { type: "STRING", description: "The SQL SELECT query to run" }
+                                        },
+                                        required: ["query"]
+                                    }
                                 }
                             ]
                         }]
@@ -330,13 +393,25 @@
                         let endpoint = "";
                         let visualOutput = "";
 
-                        // Handle logic for both tools dynamically
+                        // Handle logic for tools dynamically
                         if (call.name === "book_meeting") {
                             endpoint = "http://127.0.0.1:5000/api/book_meeting";
                             visualOutput = `⚙️ Action: book_meeting()\n↳ Title: ${args.title}\n↳ Time: ${args.date_time}`;
                         } else if (call.name === "check_availability") {
                             endpoint = "http://127.0.0.1:5000/api/check_availability";
                             visualOutput = `🔍 Action: check_availability()\n↳ Date: ${args.date}`;
+                        } else if (call.name === "add_task") {
+                            endpoint = "http://127.0.0.1:5000/api/add_task";
+                            visualOutput = `📝 Action: add_task()\n↳ Title: ${args.title}`;
+                        } else if (call.name === "list_tasks") {
+                            endpoint = "http://127.0.0.1:5000/api/list_tasks";
+                            visualOutput = `📋 Action: list_tasks()`;
+                        } else if (call.name === "get_database_schema") {
+                            endpoint = "http://127.0.0.1:5000/api/get_schema";
+                            visualOutput = `📊 Action: get_database_schema()`;
+                        } else if (call.name === "execute_sql_query") {
+                            endpoint = "http://127.0.0.1:5000/api/execute_sql";
+                            visualOutput = `🧠 Action: execute_sql_query()\n↳ Query: ${args.query}`;
                         }
 
                         addToolCard(visualOutput);
@@ -348,6 +423,17 @@
                                 body: JSON.stringify(args)
                             });
                             const data = await res.json();
+                            
+                            // If it's a SQL query, try to chart it!
+                            if (call.name === "execute_sql_query" && typeof data.result === 'string') {
+                                try {
+                                    const parsed = JSON.parse(data.result);
+                                    if (Array.isArray(parsed) && parsed.length > 0) {
+                                        renderChart(parsed);
+                                    }
+                                } catch(e) {}
+                            }
+                            
                             responses.push({ id: call.id, name: call.name, response: { output: data.result } });
                         } catch (error) {
                             console.error("Backend Error:", error);
@@ -421,15 +507,46 @@
                     const source = audioContext.createMediaStreamSource(mediaStream);
                     source.connect(micAnalyser); // Connect Mic to Analyser
 
+                    let audioBuffer = [];
+                    const BUFFER_SIZE = 16000 * 3; // 3 seconds of audio
+
                     scriptProcessor = audioContext.createScriptProcessor(1024, 1, 1);
                     scriptProcessor.onaudioprocess = (e) => {
                         if (ws && ws.readyState === WebSocket.OPEN) {
                             const float32Data = e.inputBuffer.getChannelData(0);
+                            
+                            // Stream A: Send to Gemini
                             ws.send(JSON.stringify({
                                 realtimeInput: {
                                     audio: { mimeType: "audio/pcm;rate=16000", data: float32ToBase64(float32Data) }
                                 }
                             }));
+                            
+                            // Stream B: Accumulate for Biomarker Analysis
+                            for (let i = 0; i < float32Data.length; i++) {
+                                audioBuffer.push(float32Data[i]);
+                            }
+                            
+                            if (audioBuffer.length >= BUFFER_SIZE) {
+                                const bufferToSend = new Float32Array(audioBuffer);
+                                audioBuffer = []; // Reset early
+                                
+                                fetch('http://127.0.0.1:5000/api/analyze_audio', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ audio_base64: float32ToBase64(bufferToSend) })
+                                }).then(res => res.json()).then(data => {
+                                    if (data.alert) {
+                                        addMessage('🚨 Biomarker Alert: ' + data.message, 'system-msg');
+                                        ws.send(JSON.stringify({
+                                            clientContent: {
+                                                turns: [{ role: "user", parts: [{ text: data.message }] }],
+                                                turnComplete: true
+                                            }
+                                        }));
+                                    }
+                                }).catch(err => console.error("Biomarker API Error:", err));
+                            }
                         }
                     };
 
@@ -554,6 +671,46 @@
                 UI.transcript.appendChild(msg); activeBubble = null; activeRole = null;
             }
             UI.transcript.scrollTop = UI.transcript.scrollHeight;
+        }
+
+        let chartInstance = null;
+        function renderChart(dataArr) {
+            const keys = Object.keys(dataArr[0]);
+            // Find a label column (string) and a data column (number)
+            let labelKey = keys.find(k => typeof dataArr[0][k] === 'string') || keys[0];
+            let dataKey = keys.find(k => typeof dataArr[0][k] === 'number') || keys[1];
+            
+            if (!dataKey) return; // Cant chart without numbers
+            
+            document.getElementById('dashboard').classList.add('open');
+            
+            const ctx = document.getElementById('dataChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+            
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dataArr.map(row => row[labelKey]),
+                    datasets: [{
+                        label: dataKey.toUpperCase(),
+                        data: dataArr.map(row => row[dataKey]),
+                        backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: '#94a3b8' } },
+                        x: { ticks: { color: '#94a3b8' } }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#f8fafc' } }
+                    }
+                }
+            });
         }
     </script>
 </body>

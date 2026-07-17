@@ -1,6 +1,7 @@
 # Ignore environment variables and security credentials
 .env
 token.json
+company_data.db
 
 # Ignore Python cache and virtual environment
 __pycache__/

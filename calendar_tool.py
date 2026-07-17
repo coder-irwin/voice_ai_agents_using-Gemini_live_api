@@ -9,7 +9,7 @@ load_dotenv()
 def get_calendar_service():
     if not os.path.exists('token.json'):
         raise Exception("Calendar is not authenticated. Missing token.json.")
-    creds = Credentials.from_authorized_user_file('token.json', ['https://www.googleapis.com/auth/calendar.events'])
+    creds = Credentials.from_authorized_user_file('token.json', ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/tasks'])
     return build('calendar', 'v3', credentials=creds)
 
 def check_availability(date_iso: str) -> str:
