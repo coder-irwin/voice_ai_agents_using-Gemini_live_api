@@ -56,8 +56,8 @@ def check_availability(date_iso: str) -> str:
         print(f"❌ CALENDAR ERROR: {e}")
         return f"Failed to check availability: {str(e)}"
 
-def book_meeting(date_time_iso: str, name: str = "User") -> str:
-    """Creates a 30-minute Google Calendar meeting."""
+def book_meeting(date_time_iso: str, name: str = "User", title: str = None) -> dict:
+    """Creates a 30-minute Google Calendar meeting with a Google Meet link."""
     try:
         service = get_calendar_service()
         
@@ -71,17 +71,48 @@ def book_meeting(date_time_iso: str, name: str = "User") -> str:
         end_time = start_time + datetime.timedelta(minutes=30)
         calendar_id = os.getenv("HOST_CALENDAR_ID", "primary")
 
+        summary_text = title if title else f'NovaVoice Demo: {name}'
         event = {
-            'summary': f'NovaVoice Demo: {name}',
+            'summary': summary_text,
             'description': 'Automated booking created via Gemini Live AI Calling Assistant.',
             'start': {'dateTime': start_time.isoformat()},
             'end': {'dateTime': end_time.isoformat()},
+            'attendees': [{'email': name}] if (name and '@' in name) else [],
+            'conferenceData': {
+                'createRequest': {
+                    'requestId': f"meet_{int(datetime.datetime.now().timestamp())}",
+                    'conferenceSolutionKey': {'type': 'hangoutsMeet'}
+                }
+            }
         }
 
-        event_result = service.events().insert(calendarId=calendar_id, body=event).execute()
-        print(f"✅ REAL CALENDAR BOOKING SUCCESS: {event_result.get('htmlLink')}")
-        return f"Success! Meeting booked on Google Calendar for {name}."
+        event_result = service.events().insert(
+            calendarId=calendar_id, 
+            body=event,
+            conferenceDataVersion=1
+        ).execute()
+        
+        meet_link = event_result.get('hangoutsLink') or ""
+        
+        # Format dates for readability
+        date_str = start_time.strftime('%Y-%m-%d')
+        start_str = start_time.strftime('%H:%M:%S')
+        end_str = end_time.strftime('%H:%M:%S')
+        
+        result_data = {
+            "status": "success",
+            "title": event_result.get('summary', ''),
+            "date": date_str,
+            "start_time": start_str,
+            "end_time": end_str,
+            "attendees": [attendee.get('email') for attendee in event_result.get('attendees', [])],
+            "meet_url": meet_link,
+            "event_id": event_result.get('id', '')
+        }
+        
+        print(f"✅ REAL CALENDAR BOOKING SUCCESS: {event_result.get('htmlLink')} | Meet: {meet_link}")
+        return result_data
         
     except Exception as e:
         print(f"❌ CALENDAR ERROR: {e}")
-        return f"Failed to book meeting: {str(e)}"
+        return {"status": "error", "message": f"Failed to book meeting: {str(e)}"}

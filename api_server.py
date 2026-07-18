@@ -5,11 +5,16 @@ from calendar_tool import book_meeting, check_availability
 app = Flask(__name__)
 CORS(app)
 
+
 @app.route('/api/book_meeting', methods=['POST'])
 def handle_booking():
     data = request.json
     print(f"\n🔔 [API REQUEST] Booking {data.get('title')} at {data.get('date_time')}")
-    result = book_meeting(date_time_iso=data.get('date_time'), name=data.get('guest_email'))
+    result = book_meeting(
+        date_time_iso=data.get('date_time'), 
+        name=data.get('guest_email'),
+        title=data.get('title')
+    )
     print(f"✅ [API RESPONSE] {result}")
     return jsonify({"result": result})
 
@@ -22,5 +27,5 @@ def handle_availability():
     return jsonify({"result": result})
 
 if __name__ == '__main__':
-    print("🚀 Local API Bridge running on http://127.0.0.1:5000")
-    app.run(port=5000)
+    print("🚀 Local API Bridge running on http://localhost:5005")
+    app.run(host='0.0.0.0', port=5005)

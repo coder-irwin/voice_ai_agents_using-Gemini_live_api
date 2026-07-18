@@ -4,43 +4,140 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NovaVoice - AI Assistant</title>
+    <title>NovaVoice - AI Calendar Companion</title>
+    <!-- Google Fonts for premium typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #0f172a;
-            --surface: #1e293b;
+            --bg-color: #0b0f19;
+            --surface: rgba(22, 28, 45, 0.45);
+            --surface-hover: rgba(30, 41, 67, 0.6);
+            --border-color: rgba(255, 255, 255, 0.08);
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
             --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.3);
             --danger: #ef4444;
             --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
         body {
-            margin: 0;
-            padding: 0;
             background-color: var(--bg-color);
             color: var(--text-main);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
+            font-family: 'Inter', sans-serif;
             min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
         }
 
-        .status-badge {
-            position: absolute;
-            top: 2rem;
-            background: var(--surface);
-            padding: 0.5rem 1rem;
-            border-radius: 999px;
-            font-size: 0.875rem;
-            font-weight: 500;
+        /* Main Container */
+        .dashboard-container {
+            width: 95vw;
+            max-width: 1200px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            background: rgba(17, 24, 39, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        /* App Header */
+        .app-header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            border: 1px solid #334155;
+        }
+
+        .app-header h1 span {
+            font-size: 0.8rem;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            -webkit-text-fill-color: initial;
+        }
+
+        /* Layout Grid */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            flex-grow: 1;
+            height: calc(100% - 73px);
+        }
+
+        @media (max-width: 868px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr;
+                overflow-y: auto;
+            }
+            .dashboard-container {
+                height: 95vh;
+            }
+        }
+
+        /* Left Side: Voice Assistant & Transcript */
+        .assistant-pane {
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            border-right: 1px solid var(--border-color);
+            position: relative;
+            background: rgba(15, 23, 42, 0.25);
+        }
+
+        .status-badge {
+            background: var(--surface);
+            padding: 0.5rem 1.2rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
         }
 
         .dot {
@@ -48,47 +145,60 @@
             height: 8px;
             border-radius: 50%;
             background: var(--text-muted);
+            transition: all 0.3s ease;
         }
 
         .dot.live {
             background: var(--success);
-            box-shadow: 0 0 10px var(--success);
+            box-shadow: 0 0 12px var(--success);
         }
 
         .dot.speaking {
             background: var(--accent);
-            box-shadow: 0 0 10px var(--accent);
+            box-shadow: 0 0 12px var(--accent);
         }
 
+        /* Orb Animation */
         .orb-container {
             position: relative;
-            width: 150px;
-            height: 150px;
+            width: 170px;
+            height: 170px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 2rem;
+            margin: auto 0;
         }
 
         .call-button {
-            width: 100px;
-            height: 100px;
+            width: 110px;
+            height: 110px;
             border-radius: 50%;
             border: none;
             background: var(--surface);
             color: var(--text-main);
-            font-size: 2rem;
+            font-size: 2.25rem;
             cursor: pointer;
             z-index: 10;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-            transition: background 0.3s;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        /* The visualizer will dynamically inject scale values here */
+        .call-button:hover {
+            transform: scale(1.05);
+            background: rgba(30, 41, 67, 0.8);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
         .call-button.active {
             background: var(--danger);
             color: white;
             transform: scale(var(--mic-scale, 1));
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.4);
+            border-color: transparent;
         }
 
         .ring {
@@ -100,50 +210,59 @@
             opacity: 0;
             pointer-events: none;
             transform: scale(var(--ai-scale, 1));
-            transition: transform 0.05s ease-out, opacity 0.1s;
+            transition: transform 0.05s ease-out, opacity 0.15s ease-in-out;
+            box-shadow: inset 0 0 20px var(--accent-glow), 0 0 20px var(--accent-glow);
         }
 
         .speaking-mode .ring {
-            opacity: 0.8;
+            opacity: 0.85;
         }
 
+        /* Transcript */
         .transcript-container {
-            width: 90%;
-            max-width: 500px;
-            height: 300px;
+            width: 100%;
+            height: 180px;
             background: var(--surface);
             border-radius: 16px;
             padding: 1rem;
             overflow-y: auto;
-            border: 1px solid #334155;
+            border: 1px solid var(--border-color);
             display: flex;
             flex-direction: column;
             gap: 0.75rem;
+            margin-top: 1.5rem;
+            scrollbar-width: thin;
         }
 
         .message {
-            font-size: 0.95rem;
-            line-height: 1.5;
-            padding: 0.75rem 1rem;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            padding: 0.6rem 0.9rem;
             border-radius: 12px;
-            max-width: 80%;
+            max-width: 85%;
             width: fit-content;
             word-wrap: break-word;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .user-msg {
-            background: #334155;
+            background: #2563eb;
             align-self: flex-end;
             color: white;
-            border-bottom-right-radius: 4px;
+            border-bottom-right-radius: 3px;
         }
 
         .ai-msg {
-            background: rgba(59, 130, 246, 0.1);
-            border: 1px solid rgba(59, 130, 246, 0.2);
+            background: rgba(59, 130, 246, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.15);
             align-self: flex-start;
-            color: #60a5fa;
-            border-bottom-left-radius: 4px;
+            color: #93c5fd;
+            border-bottom-left-radius: 3px;
         }
 
         .system-msg {
@@ -151,55 +270,201 @@
             font-size: 0.8rem;
             color: var(--text-muted);
             font-style: italic;
+            background: transparent;
+            padding: 0;
         }
 
         .tool-card {
             align-self: center;
-            background: rgba(16, 185, 129, 0.1);
-            border: 1px dashed var(--success);
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px dashed rgba(16, 185, 129, 0.25);
             color: #34d399;
             font-family: monospace;
-            font-size: 0.85rem;
+            font-size: 0.75rem;
             border-radius: 8px;
-            padding: 0.75rem 1rem;
-            width: 90%;
+            padding: 0.5rem 0.75rem;
+            width: 95%;
             box-sizing: border-box;
             white-space: pre-wrap;
         }
 
+        /* Right Side: Visual Calendar Board */
+        .calendar-pane {
+            display: flex;
+            flex-direction: column;
+            background: rgba(15, 23, 42, 0.15);
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .calendar-timeline-container {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            min-height: 100%;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .timeline-header {
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.75rem;
+        }
+
+        .timeline-header h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.3rem;
+            color: var(--accent);
+            text-align: center;
+        }
+
+        .timeline-hours {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            margin-top: 0.5rem;
+            min-height: 480px;
+        }
+
+        /* Hourly grid lines */
+        .timeline-hour-slot {
+            height: 48px; /* 9 slots x 48px = 432px timeline height */
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.04);
+            display: flex;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        .timeline-hour-slot:last-child {
+            border-bottom: none;
+        }
+
+        .hour-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            position: absolute;
+            top: -6px;
+            left: 0;
+            background: var(--bg-color);
+            padding-right: 0.5rem;
+            z-index: 2;
+        }
+
+        /* Event Box positioned absolutely */
+        .timeline-event-block {
+            position: absolute;
+            left: 70px;
+            right: 10px;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(239, 68, 68, 0.05) 100%);
+            border-left: 4px solid var(--danger);
+            border-radius: 8px;
+            padding: 0.4rem 0.8rem;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15);
+            z-index: 5;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .event-summary {
+            font-weight: 600;
+            margin-bottom: 0.15rem;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .event-time {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        /* Setup Modal */
         .setup-modal {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.95);
+            background: rgba(7, 10, 18, 0.95);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             z-index: 100;
+            padding: 2rem;
         }
 
-        .setup-modal.hidden {
-            display: none;
+        .setup-card {
+            background: rgba(22, 28, 45, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2.5rem;
+            max-width: 450px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        .setup-card h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .setup-card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+            line-height: 1.5;
         }
 
         .api-input {
-            padding: 1rem;
-            border-radius: 8px;
-            border: 1px solid #334155;
-            background: #0f172a;
+            padding: 0.9rem 1.2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: rgba(15, 23, 42, 0.8);
             color: white;
-            width: 300px;
-            margin-bottom: 1rem;
+            width: 100%;
+            margin-bottom: 1.25rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .api-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
         }
 
         .btn-start {
-            padding: 1rem 2rem;
-            border-radius: 8px;
-            background: var(--success);
+            width: 100%;
+            padding: 0.9rem;
+            border-radius: 12px;
+            background: var(--accent);
             color: white;
             border: none;
-            font-weight: bold;
+            font-size: 1rem;
+            font-weight: 600;
             cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-start:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.2);
         }
     </style>
 </head>
@@ -207,26 +472,68 @@
 <body>
 
     <div id="setupModal" class="setup-modal">
-        <h2>Welcome to NovaVoice</h2>
-        <input type="password" id="apiKey" class="api-input" placeholder="Enter Gemini API Key (AIza...)">
-        <button id="startSessionBtn" class="btn-start">Connect to Agent</button>
+        <div class="setup-card">
+            <h2>Welcome to NovaVoice</h2>
+            <p>AI Voice Calendar Assistant. Check availability and schedule meetings dynamically using real-time voice.</p>
+            <input type="password" id="apiKey" class="api-input" placeholder="Enter Gemini API Key (AIza...)">
+            <button id="startSessionBtn" class="btn-start">Connect to Assistant</button>
+        </div>
     </div>
 
-    <div class="status-badge" id="statusBadge">
-        <div class="dot" id="statusDot"></div>
-        <span id="statusText">Disconnected</span>
-    </div>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>NovaVoice <span>Calendar AI</span></h1>
+        </header>
 
-    <div class="orb-container" id="orbContainer">
-        <div class="ring"></div>
-        <button class="call-button" id="callBtn">🎙️</button>
-    </div>
+        <div class="main-layout">
+            <!-- Left Panel: Conversational Orb & Logs -->
+            <div class="assistant-pane">
+                <div class="status-badge" id="statusBadge">
+                    <div class="dot" id="statusDot"></div>
+                    <span id="statusText">Disconnected</span>
+                </div>
 
-    <div class="transcript-container" id="transcript">
-        <div class="message system-msg">Waiting to connect...</div>
+                <div class="orb-container" id="orbContainer">
+                    <div class="ring"></div>
+                    <button class="call-button" id="callBtn">🎙️</button>
+                </div>
+
+                <div class="transcript-container" id="transcript">
+                    <div class="message system-msg">Waiting to connect...</div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Visual Calendar Dashboard -->
+            <div class="calendar-pane">
+                <div class="calendar-timeline-container">
+                    <div class="timeline-header">
+                        <h3 id="calendarDateHeader">Daily Schedule</h3>
+                    </div>
+                    
+                    <div class="timeline-hours" id="timelineHours">
+                        <!-- Hour indicators (09:00 AM to 06:00 PM) -->
+                        <div class="timeline-hour-slot"><span class="hour-label">09:00 AM</span></div>
+                        <div class="timeline-hour-slot"><span class="hour-label">10:00 AM</span></div>
+                        <div class="timeline-hour-slot"><span class="hour-label">11:00 AM</span></div>
+                        <div class="timeline-hour-slot"><span class="hour-label">12:00 PM</span></div>
+                        <div class="timeline-hour-slot"><span class="hour-label">01:00 PM</span></div>
+                        <div class="timeline-hour-slot"><span class="hour-label">02:00 PM</span></div>
+                        <div class="timeline-hour-slot"><span class="hour-label">03:00 PM</span></div>
+                        <div class="timeline-hour-slot"><span class="hour-label">04:00 PM</span></div>
+                        <div class="timeline-hour-slot"><span class="hour-label">05:00 PM</span></div>
+                        <div class="timeline-hour-slot"><span class="hour-label">06:00 PM</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
+        // Resolve loopback resolution dynamically (resolves IPv6 loopback conflicts on macOS)
+        const API_HOST = window.location.hostname || 'localhost';
+        const API_URL = `http://${API_HOST}:5005`;
+
         const UI = {
             setupModal: document.getElementById('setupModal'),
             startBtn: document.getElementById('startSessionBtn'),
@@ -235,7 +542,9 @@
             statusText: document.getElementById('statusText'),
             statusDot: document.getElementById('statusDot'),
             transcript: document.getElementById('transcript'),
-            orbContainer: document.getElementById('orbContainer')
+            orbContainer: document.getElementById('orbContainer'),
+            timelineHours: document.getElementById('timelineHours'),
+            dateHeader: document.getElementById('calendarDateHeader')
         };
 
         let isCallActive = false;
@@ -254,6 +563,92 @@
         let aiAnalyser = null;
         let visualizerId = null;
 
+        // Regex Calendar Output Parser
+        function parseCalendarOutput(text) {
+            const events = [];
+            const lines = text.split('\n');
+            const regex = /- Blocked from ([^\s]+) to ([^\s]+) \((.+)\)/;
+            
+            for (const line of lines) {
+                const match = line.match(regex);
+                if (match) {
+                    events.push({
+                        start: match[1],
+                        end: match[2],
+                        summary: match[3]
+                    });
+                }
+            }
+            return events;
+        }
+
+        // Render Events absolutely positioned on the 9AM - 6PM Timeline
+        function renderEventsOnTimeline(events, dateStr) {
+            // Remove previous event blocks
+            const eventBlocks = UI.timelineHours.querySelectorAll('.timeline-event-block');
+            eventBlocks.forEach(block => block.remove());
+            
+            UI.dateHeader.innerText = `Schedule for ${dateStr}`;
+            
+            events.forEach(evt => {
+                const startDate = new Date(evt.start);
+                const endDate = new Date(evt.end);
+                
+                const startHour = startDate.getHours();
+                const startMin = startDate.getMinutes();
+                const endHour = endDate.getHours();
+                const endMin = endDate.getMinutes();
+                
+                const startTotalMin = startHour * 60 + startMin;
+                const endTotalMin = endHour * 60 + endMin;
+                
+                // Timeline boundary limits: 9:00 AM (540 min) to 6:00 PM (1080 min)
+                const timelineStart = 9 * 60;
+                const timelineEnd = 18 * 60;
+                
+                if (startTotalMin >= timelineStart && startTotalMin <= timelineEnd) {
+                    const startOffset = startTotalMin - timelineStart;
+                    const duration = endTotalMin - startTotalMin;
+                    
+                    const topPercent = (startOffset / 540) * 100;
+                    const heightPercent = (duration / 540) * 100;
+                    
+                    const eventBlock = document.createElement('div');
+                    eventBlock.className = 'timeline-event-block';
+                    eventBlock.style.top = `${topPercent}%`;
+                    eventBlock.style.height = `${heightPercent}%`;
+                    
+                    const timeLabel = `${startDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} - ${endDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+                    
+                    eventBlock.innerHTML = `
+                        <div class="event-summary">${evt.summary}</div>
+                        <div class="event-time">${timeLabel}</div>
+                    `;
+                    
+                    UI.timelineHours.appendChild(eventBlock);
+                }
+            });
+        }
+
+        // Auto Refresh Calendar Visuals on Booking
+        async function triggerCalendarRefresh(dateTimeIso) {
+            const dateOnly = dateTimeIso.split('T')[0];
+            try {
+                const res = await fetch(`${API_URL}/api/check_availability`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ date: dateOnly })
+                });
+                const data = await res.json();
+                const events = parseCalendarOutput(data.result);
+                const parsedDate = new Date(dateOnly).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+                renderEventsOnTimeline(events, parsedDate);
+            } catch (err) {
+                console.error("Auto refresh failed:", err);
+            }
+        }
+
+        // Initialize Gemini WebSocket connection
         UI.startBtn.addEventListener('click', () => {
             const key = UI.apiKeyInput.value.trim();
             if (!key) return alert("API Key is required.");
@@ -269,16 +664,22 @@
                 updateStatus('Ready', 'muted');
                 addMessage('System ready. Tap the mic to call.', 'system-msg');
 
-                // 🧠 CONTEXT INJECTION: Give Gemini the exact date and timezone
                 const currentDate = new Date().toString();
                 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-                const systemPrompt = `You are a professional, helpful booking assistant. 
-                CRITICAL CONTEXT: The current date and time is ${currentDate}. The user is in the ${timeZone} timezone. 
-                Always check availability first before booking a meeting to prevent double-booking. When booking or checking, format dates strictly to ISO 8601 offset to the user's timezone.`;
+                
+                // Instructions focused strictly on calendar assistant behaviors
+                const systemPrompt = `You are a supportive, high-performance calendar assistant named Charon.
+                CRITICAL CONTEXT: The current date and time is ${currentDate}. User timezone: ${timeZone}.
+                
+                Your behavior guidelines:
+                1. If the user says "hello" or greets you, immediately respond with: "Hi! How can I assist you today?" and wait for their instructions. Do NOT call any tools yet.
+                2. Always check calendar availability first before scheduling any meetings by calling check_availability.
+                3. Book meetings using the book_meeting tool only when the user requests or confirms a slot.
+                4. Keep your verbal responses conversational, energetic, and concise.`;
 
                 ws.send(JSON.stringify({
                     setup: {
-                        model: "models/gemini-3.1-flash-live-preview",
+                        model: "models/gemini-2.0-flash-exp",
                         generationConfig: {
                             responseModalities: ["AUDIO"],
                             speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } }
@@ -299,7 +700,7 @@
                                 },
                                 {
                                     name: "book_meeting",
-                                    description: "Schedules a meeting on the calendar.",
+                                    description: "Schedules a session or meeting on the Google Calendar.",
                                     parameters: {
                                         type: "OBJECT",
                                         properties: {
@@ -316,8 +717,37 @@
                 }));
             };
 
+            ws.onerror = (err) => {
+                console.error("WebSocket Error:", err);
+                addMessage("WebSocket error occurred. Please check the console.", "system-msg");
+            };
+
+            ws.onclose = (event) => {
+                console.log("WebSocket Closed:", event);
+                updateStatus("Disconnected", "muted");
+                addMessage(`Connection closed. Code: ${event.code}, Reason: ${event.reason || 'None provided'}`, "system-msg");
+            };
+
             ws.onmessage = async (event) => {
-                const msg = JSON.parse(await event.data.text ? await event.data.text() : event.data);
+                let dataText = "";
+                try {
+                    if (event.data instanceof Blob) {
+                        dataText = await event.data.text();
+                    } else {
+                        dataText = event.data;
+                    }
+                } catch (e) {
+                    console.error("Error reading socket message:", e);
+                    return;
+                }
+
+                let msg;
+                try {
+                    msg = JSON.parse(dataText);
+                } catch (e) {
+                    console.error("Error parsing JSON:", e);
+                    return;
+                }
 
                 if (msg.toolCall) {
                     const functionCalls = msg.toolCall.functionCalls;
@@ -329,30 +759,59 @@
 
                         let endpoint = "";
                         let visualOutput = "";
+                        let responseData = null;
 
-                        // Handle logic for both tools dynamically
                         if (call.name === "book_meeting") {
-                            endpoint = "http://127.0.0.1:5000/api/book_meeting";
+                            endpoint = `${API_URL}/api/book_meeting`;
                             visualOutput = `⚙️ Action: book_meeting()\n↳ Title: ${args.title}\n↳ Time: ${args.date_time}`;
-                        } else if (call.name === "check_availability") {
-                            endpoint = "http://127.0.0.1:5000/api/check_availability";
+                            addToolCard(visualOutput);
+                            try {
+                                const res = await fetch(endpoint, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(args)
+                                });
+                                const data = await res.json();
+                                responseData = data.result;
+                                
+                                if (responseData && responseData.status === "success") {
+                                    addToolCard(`✅ Booking Success!\n↳ Meet URL: ${responseData.meet_url || 'None'}\n↳ Event ID: ${responseData.event_id}`);
+                                } else {
+                                    addToolCard(`❌ Booking Failed:\n↳ ${responseData ? responseData.message : 'Unknown error'}`);
+                                }
+                                
+                                // Auto-refresh calendar timeline
+                                setTimeout(() => {
+                                    triggerCalendarRefresh(args.date_time);
+                                }, 1000);
+                            } catch (error) {
+                                responseData = { status: "error", message: "Error connecting to local Python Calendar API." };
+                                addToolCard(`❌ Error: ${responseData.message}`);
+                            }
+                        } 
+                        else if (call.name === "check_availability") {
+                            endpoint = `${API_URL}/api/check_availability`;
                             visualOutput = `🔍 Action: check_availability()\n↳ Date: ${args.date}`;
+                            addToolCard(visualOutput);
+                            try {
+                                const res = await fetch(endpoint, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(args)
+                                });
+                                const data = await res.json();
+                                responseData = data.result;
+
+                                // Parse events and render visually
+                                const events = parseCalendarOutput(responseData);
+                                const parsedDate = new Date(args.date).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+                                renderEventsOnTimeline(events, parsedDate);
+                            } catch (error) {
+                                responseData = "Error connecting to local Python Calendar API.";
+                            }
                         }
 
-                        addToolCard(visualOutput);
-
-                        try {
-                            const res = await fetch(endpoint, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(args)
-                            });
-                            const data = await res.json();
-                            responses.push({ id: call.id, name: call.name, response: { output: data.result } });
-                        } catch (error) {
-                            console.error("Backend Error:", error);
-                            responses.push({ id: call.id, name: call.name, response: { output: "Error connected to local Python API." } });
-                        }
+                        responses.push({ id: call.id, name: call.name, response: { output: responseData } });
                     }
 
                     ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
@@ -394,6 +853,7 @@
             };
         });
 
+        // Call & microphone toggle
         UI.callBtn.addEventListener('click', async () => {
             isCallActive = !isCallActive;
 
@@ -401,10 +861,13 @@
                 UI.callBtn.classList.add('active');
                 UI.callBtn.innerHTML = '⏹️';
                 updateStatus('Listening...', 'live');
-                addMessage('Microphone active. Say hello!', 'system-msg');
+                addMessage('Microphone active. Talk to your calendar companion!', 'system-msg');
 
                 try {
                     audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+                    if (audioContext.state === 'suspended') {
+                        await audioContext.resume();
+                    }
                     nextPlayTime = audioContext.currentTime;
 
                     // Setup Visualizers
@@ -419,7 +882,7 @@
                     });
 
                     const source = audioContext.createMediaStreamSource(mediaStream);
-                    source.connect(micAnalyser); // Connect Mic to Analyser
+                    source.connect(micAnalyser);
 
                     scriptProcessor = audioContext.createScriptProcessor(1024, 1, 1);
                     scriptProcessor.onaudioprocess = (e) => {
@@ -427,7 +890,9 @@
                             const float32Data = e.inputBuffer.getChannelData(0);
                             ws.send(JSON.stringify({
                                 realtimeInput: {
-                                    audio: { mimeType: "audio/pcm;rate=16000", data: float32ToBase64(float32Data) }
+                                    mediaChunks: [
+                                        { mimeType: "audio/pcm;rate=16000", data: float32ToBase64(float32Data) }
+                                    ]
                                 }
                             }));
                         }
@@ -469,11 +934,9 @@
                 micAnalyser.getByteFrequencyData(micData);
                 aiAnalyser.getByteFrequencyData(aiData);
 
-                // Calculate average volume
                 const micVol = micData.reduce((a, b) => a + b, 0) / micData.length;
                 const aiVol = aiData.reduce((a, b) => a + b, 0) / aiData.length;
 
-                // Map volume (0-255) to scale factor (1.0 to 1.3)
                 const micScale = 1 + (micVol / 255) * 0.15;
                 const aiScale = 1 + (aiVol / 255) * 0.8;
 
@@ -515,7 +978,6 @@
             const source = audioContext.createBufferSource();
             source.buffer = audioBuffer;
 
-            // Connect AI audio to our Visualizer Analyser Node
             source.connect(aiAnalyser);
             aiAnalyser.connect(audioContext.destination);
 
