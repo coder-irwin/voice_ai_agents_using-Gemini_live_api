@@ -45,6 +45,6 @@ def callback():
     return "✅ Success! token.json has been saved. You can close this window and stop the terminal script."
 
 if __name__ == '__main__':
-    print("🚀 Starting local auth server...")
-    print("👉 Open http://localhost:8000 in your browser to log in.")
+    print("Starting local auth server...")
+    print("Open http://localhost:8000 in your browser to log in.")
     app.run(port=8000)
