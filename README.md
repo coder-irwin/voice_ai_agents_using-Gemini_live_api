@@ -1,6 +1,74 @@
-# 🎙️ NovaVoice AI — Production-Grade Gemini Live API Voice Agent Platform
+# 🎙️ NovaVoice AI — Production-Grade Gemini Live API Voice Agent Platform (Enhanced)
 
-> Ultra-low latency, real-time conversational AI voice platform powered by Gemini Live API, FastAPI, WebSockets, and modular voice infrastructure.
+> This repository is an enhanced fork of the original NovaVoice AI project with additional features including multilingual (Hindi/Hinglish) support, meeting update and deletion, email notifications, and bug fixes.
+
+> Ultra-low latency, real-time conversational AI voice platform powered by Gemini Live API, FastAPI, WebSockets, and modular voice infrastructure. 
+
+# ✨ Enhancements Added in This Fork
+
+This fork extends the original NovaVoice AI project with several new features and bug fixes to improve usability and functionality.
+
+## ✅ Bug Fixes
+
+### Fixed Meeting Title Issue
+- Resolved an issue where every meeting created through the voice assistant was saved with the default title **"Nova Voice Demo"**, regardless of the title spoken by the user.
+- Meetings are now created using the actual title provided during the conversation.
+
+---
+
+## 🚀 New Features
+
+### 🌐 Multilingual Voice Support
+The voice assistant can now converse naturally in:
+- English
+- Hindi
+- Hinglish
+
+This enables users to interact with the assistant in their preferred language while performing all supported calendar operations.
+
+---
+
+### ✏️ Update Existing Meetings
+Added support for updating calendar events using voice commands.
+
+Users can modify existing meetings, including details such as:
+- Meeting title
+- Date
+- Time
+- Other event information
+
+---
+
+### 🗑️ Delete Meetings
+Implemented voice-controlled meeting deletion.
+
+Users can ask the assistant to delete existing calendar events directly through natural conversation.
+
+---
+
+### 📧 Email Meeting Details
+Added automatic email notifications after scheduling a meeting.
+
+The assistant can now send an email containing meeting information, including:
+- Meeting title
+- Date
+- Time
+- Additional event details
+
+This allows attendees to receive the meeting information directly in their inbox.
+
+---
+
+## 🎯 Summary of Enhancements
+
+- ✅ Fixed meeting title bug
+- 🌐 Added Hindi language support
+- 🌐 Added Hinglish language support
+- ✏️ Added meeting update functionality
+- 🗑️ Added meeting deletion functionality
+- 📧 Added automatic meeting email notifications
+
+These enhancements build upon the original NovaVoice AI project while preserving its real-time Gemini Live API architecture and Google Calendar integration.
 
 ---
 
@@ -96,6 +164,10 @@ GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
 GOOGLE_REDIRECT_URI=http://localhost:8000/auth/callback
 HOST_CALENDAR_ID=your_email@gmail.com
 HOST_EMAIL=your_email@gmail.com
+SMTP_HOST=
+SMTP_PORT=
+SMTP_USER=
+SMTP_PASSWORD=
 FRONTEND_URL=http://localhost:8000
 SECRET_KEY=your_random_secret_key_for_sessions
 ```
@@ -182,3 +254,4 @@ To initiate the fully autonomous real-time voice experience, start both the secu
 3. Click the **🎙️** button and speak naturally:
    > *"Hi Charon, check if my calendar is free tomorrow, and if I have time in the afternoon, please book a NovaVoice demo!"*
 4. View the scrolling console logs and interactive tool cards in real-time as Gemini checks slots, determines availability, and pushes the booking to your Google Calendar!
+
