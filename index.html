@@ -192,6 +192,34 @@
             margin-bottom: 1rem;
         }
 
+        .lang-select {
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            width: 324px;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+        }
+
+        .lang-select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+        }
+
+        .lang-select option {
+            background: #0f172a;
+            color: white;
+        }
+
         .btn-start {
             padding: 1rem 2rem;
             border-radius: 8px;
@@ -209,6 +237,11 @@
     <div id="setupModal" class="setup-modal">
         <h2>Welcome to NovaVoice</h2>
         <input type="password" id="apiKey" class="api-input" placeholder="Enter Gemini API Key (AIza...)">
+        <select id="langSelect" class="lang-select">
+            <option value="en">English</option>
+            <option value="hi">Hindi (हिन्दी)</option>
+            <option value="hinglish">Hinglish (Hindi + English)</option>
+        </select>
         <button id="startSessionBtn" class="btn-start">Connect to Agent</button>
     </div>
 
@@ -235,7 +268,8 @@
             statusText: document.getElementById('statusText'),
             statusDot: document.getElementById('statusDot'),
             transcript: document.getElementById('transcript'),
-            orbContainer: document.getElementById('orbContainer')
+            orbContainer: document.getElementById('orbContainer'),
+            langSelect: document.getElementById('langSelect')
         };
 
         let isCallActive = false;
@@ -254,9 +288,31 @@
         let aiAnalyser = null;
         let visualizerId = null;
 
+        function getLanguageSettings(selectedLang) {
+            switch (selectedLang) {
+                case 'hi':
+                    return {
+                        langInstruction: 'LANGUAGE RULE: You MUST always respond in Hindi (हिन्दी). Speak entirely in Hindi. Do NOT use English unless the user explicitly asks for it.',
+                        langCode: 'hi-IN'
+                    };
+                case 'hinglish':
+                    return {
+                        langInstruction: 'LANGUAGE RULE: Understand user input in Hindi, Hinglish, or English. Respond in natural Hinglish — a friendly mix of Hindi and English, like everyday Indian conversations. Use Hindi sentence structure with English words mixed in naturally. Keep it casual, helpful, and easy to follow. Example: "Haan, main aapki meeting schedule kar deta hoon tomorrow ke liye." Do not reply in pure English unless the user explicitly asks for it.',
+                        langCode: 'hi-IN'
+                    };
+                default:
+                    return {
+                        langInstruction: 'LANGUAGE RULE: Respond in English.',
+                        langCode: 'en-US'
+                    };
+            }
+        }
+
         UI.startBtn.addEventListener('click', () => {
             const key = UI.apiKeyInput.value.trim();
             if (!key) return alert("API Key is required.");
+
+            const selectedLang = UI.langSelect.value;
 
             UI.setupModal.classList.add('hidden');
             updateStatus('Connecting...', 'speaking');
@@ -269,19 +325,30 @@
                 updateStatus('Ready', 'muted');
                 addMessage('System ready. Tap the mic to call.', 'system-msg');
 
-                // 🧠 CONTEXT INJECTION: Give Gemini the exact date and timezone
+                // CONTEXT INJECTION: Give Gemini the exact date, timezone, and language preference
                 const currentDate = new Date().toString();
                 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-                const systemPrompt = `You are a professional, helpful booking assistant. 
-                CRITICAL CONTEXT: The current date and time is ${currentDate}. The user is in the ${timeZone} timezone. 
-                Always check availability first before booking a meeting to prevent double-booking. When booking or checking, format dates strictly to ISO 8601 offset to the user's timezone.`;
+
+                const languageSettings = getLanguageSettings(selectedLang);
+
+                const systemPrompt = `You are a professional, helpful booking assistant.
+                CRITICAL CONTEXT: The current date and time is ${currentDate}. The user is in the ${timeZone} timezone.
+                Always check availability first before booking a meeting to prevent double-booking. When booking or checking, format dates strictly to ISO 8601 offset to the user's timezone. You can also update or delete existing meetings when requested.
+                ${languageSettings.langInstruction}
+                IMPORTANT: If the user speaks in Hindi, Hinglish, or English, follow the selected language style closely. For Hinglish mode, keep replies naturally mixed with Hindi and English, and stay conversational and friendly.`;
+
+                // Build speechConfig with language code
+                const speechConfig = {
+                    voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } },
+                    languageCode: languageSettings.langCode
+                };
 
                 ws.send(JSON.stringify({
                     setup: {
                         model: "models/gemini-3.1-flash-live-preview",
                         generationConfig: {
                             responseModalities: ["AUDIO"],
-                            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } }
+                            speechConfig: speechConfig
                         },
                         systemInstruction: { parts: [{ text: systemPrompt }] },
                         tools: [{
@@ -309,6 +376,33 @@
                                         },
                                         required: ["title", "date_time", "guest_email"]
                                     }
+                                },
+                                {
+                                    name: "update_meeting",
+                                    description: "Updates an existing meeting on the calendar. Finds the meeting by its original title and date, then applies changes.",
+                                    parameters: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            original_title: { type: "STRING", description: "The current title of the meeting to update" },
+                                            original_date_time: { type: "STRING", description: "ISO 8601 date/time of the existing meeting (e.g., 2026-05-26T09:00:00+05:30)" },
+                                            new_title: { type: "STRING", description: "The new title for the meeting (optional)" },
+                                            new_date_time: { type: "STRING", description: "The new ISO 8601 date/time to reschedule to (optional)" },
+                                            new_guest_email: { type: "STRING", description: "The new guest email address (optional)" }
+                                        },
+                                        required: ["original_title", "original_date_time"]
+                                    }
+                                },
+                                {
+                                    name: "delete_meeting",
+                                    description: "Deletes an existing meeting on the calendar. Finds the meeting by its title and date, then removes it.",
+                                    parameters: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            title: { type: "STRING", description: "The current title of the meeting to delete" },
+                                            date_time: { type: "STRING", description: "ISO 8601 date/time of the existing meeting (e.g., 2026-05-26T09:00:00+05:30)" }
+                                        },
+                                        required: ["title", "date_time"]
+                                    }
                                 }
                             ]
                         }]
@@ -330,13 +424,23 @@
                         let endpoint = "";
                         let visualOutput = "";
 
-                        // Handle logic for both tools dynamically
+                        // Handle logic for all tools dynamically
                         if (call.name === "book_meeting") {
                             endpoint = "http://127.0.0.1:5000/api/book_meeting";
-                            visualOutput = `⚙️ Action: book_meeting()\n↳ Title: ${args.title}\n↳ Time: ${args.date_time}`;
+                            visualOutput = `Action: book_meeting()\n> Title: ${args.title}\n> Time: ${args.date_time}`;
                         } else if (call.name === "check_availability") {
                             endpoint = "http://127.0.0.1:5000/api/check_availability";
-                            visualOutput = `🔍 Action: check_availability()\n↳ Date: ${args.date}`;
+                            visualOutput = `Action: check_availability()\n> Date: ${args.date}`;
+                        } else if (call.name === "update_meeting") {
+                            endpoint = "http://127.0.0.1:5000/api/update_meeting";
+                            let details = `Action: update_meeting()\n> Original: ${args.original_title}`;
+                            if (args.new_title) details += `\n> New Title: ${args.new_title}`;
+                            if (args.new_date_time) details += `\n> New Time: ${args.new_date_time}`;
+                            if (args.new_guest_email) details += `\n> New Guest: ${args.new_guest_email}`;
+                            visualOutput = details;
+                        } else if (call.name === "delete_meeting") {
+                            endpoint = "http://127.0.0.1:5000/api/delete_meeting";
+                            visualOutput = `Action: delete_meeting()\n> Title: ${args.title}\n> Time: ${args.date_time}`;
                         }
 
                         addToolCard(visualOutput);
