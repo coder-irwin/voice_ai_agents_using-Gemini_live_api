@@ -7,8 +7,11 @@ def analyze_audio_biomarkers(base64_audio: str) -> dict:
         # Decode base64 to binary PCM
         audio_data = base64.b64decode(base64_audio)
         
-        # The frontend sends raw 16kHz float32 PCM data
-        audio_array = np.frombuffer(audio_data, dtype=np.float32)
+        # The frontend sends 16kHz Int16 PCM data
+        audio_array_int16 = np.frombuffer(audio_data, dtype=np.int16)
+        
+        # Convert to float32 and normalize for librosa
+        audio_array = audio_array_int16.astype(np.float32) / 32768.0
         
         if len(audio_array) == 0:
             return {"alert": False, "message": "No audio data."}
