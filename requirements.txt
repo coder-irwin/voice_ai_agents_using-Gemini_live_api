@@ -35,3 +35,4 @@ Werkzeug==3.1.8
 librosa
 numpy
 soundfile
+firebase-admin
