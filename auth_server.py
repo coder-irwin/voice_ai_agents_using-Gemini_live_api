@@ -24,7 +24,7 @@ client_config = {
 # Set up the OAuth flow
 flow = Flow.from_client_config(
     client_config,
-    scopes=['https://www.googleapis.com/auth/calendar.events'],
+    scopes=['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/tasks'],
     redirect_uri=os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8000/auth/callback")
 )
 
