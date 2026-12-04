@@ -56,32 +56,38 @@ def check_availability(date_iso: str) -> str:
         print(f"❌ CALENDAR ERROR: {e}")
         return f"Failed to check availability: {str(e)}"
 
-def book_meeting(date_time_iso: str, name: str = "User") -> str:
-    """Creates a 30-minute Google Calendar meeting."""
+def book_meeting(date_time_iso: str, title: str = "NovaVoice Demo", guest_email: str = "") -> str:
+    """Creates a 30-minute Google Calendar meeting and invites the guest."""
     try:
         service = get_calendar_service()
-        
+
         # Cross-platform / cross-version robust ISO datetime parsing
         try:
             start_time = datetime.datetime.fromisoformat(date_time_iso.replace('Z', '+00:00'))
         except ValueError:
             clean_str = date_time_iso.split('.')[0].split('+')[0].split('-')[0]
             start_time = datetime.datetime.strptime(clean_str[:19], "%Y-%m-%dT%H:%M:%S")
-            
+
         end_time = start_time + datetime.timedelta(minutes=30)
         calendar_id = os.getenv("HOST_CALENDAR_ID", "primary")
 
         event = {
-            'summary': f'NovaVoice Demo: {name}',
-            'description': 'Automated booking created via Gemini Live AI Calling Assistant.',
+            'summary': title or 'NovaVoice Demo',
+            'description': 'Automated booking created via NovaVoice (Gemini Live API).',
             'start': {'dateTime': start_time.isoformat()},
             'end': {'dateTime': end_time.isoformat()},
         }
+        if guest_email:
+            event['attendees'] = [{'email': guest_email}]
 
-        event_result = service.events().insert(calendarId=calendar_id, body=event).execute()
+        # sendUpdates="all" emails the invitation to the guest
+        event_result = service.events().insert(
+            calendarId=calendar_id, body=event, sendUpdates="all"
+        ).execute()
         print(f"✅ REAL CALENDAR BOOKING SUCCESS: {event_result.get('htmlLink')}")
-        return f"Success! Meeting booked on Google Calendar for {name}."
-        
+        who = f" and invited {guest_email}" if guest_email else ""
+        return f"Success! '{event['summary']}' booked on Google Calendar{who}."
+
     except Exception as e:
         print(f"❌ CALENDAR ERROR: {e}")
         return f"Failed to book meeting: {str(e)}"
