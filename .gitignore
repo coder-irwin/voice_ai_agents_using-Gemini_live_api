@@ -15,3 +15,6 @@ step3_transcription.py
 step4_booking_tool.py
 step5_e2e.py
 response.wav
+
+# Local copy of index.html served by http.server
+ui/

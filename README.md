@@ -64,7 +64,7 @@ Here is how NovaVoice orchestrates real-time communication between your web brow
 
 ## 🚀 Installation & Prerequisites
 
-To run this application independently and hassle-free on any device (**Windows, macOS, or Linux**), follow the step-by-step setup below.
+Requires Python 3.10+ (tested on 3.14). To run this application independently and hassle-free on any device (**Windows, macOS, or Linux**), follow the step-by-step setup below.
 
 ### Step 1: Install Dependencies
 Open your terminal inside the project directory and run the command matching your operating system to install the required Python packages:
@@ -160,13 +160,17 @@ To initiate the fully autonomous real-time voice experience, start both the secu
 *(Starts the bridge listening securely on port `5000`)*
 
 ### 2. Serve the UI Dashboard (Terminal Window 2)
+Serve a folder that contains only `index.html`, so `.env` and `token.json` are never exposed:
+
 * **Windows:**
   ```powershell
-  python -m http.server 8000
+  mkdir ui -Force; copy index.html ui\
+  python -m http.server 8000 --directory ui --bind 127.0.0.1
   ```
 * **macOS / Linux:**
   ```bash
-  python3 -m http.server 8000
+  mkdir -p ui && cp index.html ui/
+  python3 -m http.server 8000 --directory ui --bind 127.0.0.1
   ```
 *(Serves your interactive interface on port `8000`)*
 
@@ -182,7 +186,7 @@ To initiate the fully autonomous real-time voice experience, start both the secu
 ## 🔒 Security notes
 
 * **Local development only.** The Gemini API key is pasted into the browser and sent in the WebSocket URL. For production, use [ephemeral tokens](https://ai.google.dev/gemini-api/docs/ephemeral-tokens) instead.
-* `python3 -m http.server` serves every file in the folder you run it from, including `.env` and `token.json`. For anything beyond a quick local test, serve a folder that contains only `index.html`.
+* Never run `python3 -m http.server` from the project root: it serves every file there, including `.env` and `token.json`. Use the `ui/` folder as shown above.
 * The Calendar bridge only accepts requests from `http://localhost:8000` (CORS) and listens on `127.0.0.1`.
 * Apps in Google's *Testing* mode get refresh tokens that expire after 7 days. If calendar calls start failing after a week, run `python3 auth_server.py` again.
 
