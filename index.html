@@ -262,6 +262,8 @@
             updateStatus('Connecting...', 'speaking');
             addMessage('Initializing connection to Gemini...', 'system-msg');
 
+            // LOCAL DEVELOPMENT ONLY: the API key travels in the WebSocket URL.
+            // Production apps should use ephemeral tokens instead.
             const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${key}`;
             ws = new WebSocket(wsUrl);
 
@@ -274,16 +276,20 @@
                 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
                 const systemPrompt = `You are a professional, helpful booking assistant. 
                 CRITICAL CONTEXT: The current date and time is ${currentDate}. The user is in the ${timeZone} timezone. 
-                Always check availability first before booking a meeting to prevent double-booking. When booking or checking, format dates strictly to ISO 8601 offset to the user's timezone.`;
+                Always check availability first before booking a meeting to prevent double-booking. When booking or checking, format dates strictly to ISO 8601 offset to the user's timezone. Use the title "NovaVoice Demo" for bookings unless the user asks for another title.`;
 
                 ws.send(JSON.stringify({
                     setup: {
-                        model: "models/gemini-3.1-flash-live-preview",
+                        // Model names can change over time. Check the Gemini Live API models page for the current name.
+                        model: "models/gemini-3.8-live",
                         generationConfig: {
                             responseModalities: ["AUDIO"],
                             speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } }
                         },
                         systemInstruction: { parts: [{ text: systemPrompt }] },
+                        // Without these two flags the Live API sends no transcripts
+                        inputAudioTranscription: {},
+                        outputAudioTranscription: {},
                         tools: [{
                             functionDeclarations: [
                                 {
@@ -421,6 +427,8 @@
                     const source = audioContext.createMediaStreamSource(mediaStream);
                     source.connect(micAnalyser); // Connect Mic to Analyser
 
+                    // ScriptProcessorNode is deprecated (AudioWorklet is the modern replacement),
+                    // but it keeps this single-file demo simple.
                     scriptProcessor = audioContext.createScriptProcessor(1024, 1, 1);
                     scriptProcessor.onaudioprocess = (e) => {
                         if (ws && ws.readyState === WebSocket.OPEN) {
